@@ -42,7 +42,11 @@ describe('GK-02: secretos fuera de analiticas', () => {
     eventos().length = 0;
     const res = await app.request('/api/analytics', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
+      headers: {
+        'content-type': 'application/json',
+        origin: 'http://localhost:3000',
+        'x-vercel-ip-country': 'AR',
+      },
       body: JSON.stringify({
         eventName: 'page_view',
         metadata: { path: '/restablecer-contrasena?token=secreto-de-reset-123', token: 'x', anidado: { url: '/a?otp=999999' } },

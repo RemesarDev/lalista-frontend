@@ -1,8 +1,8 @@
 /// <reference lib="esnext" />
 /// <reference lib="webworker" />
 import { defaultCache } from "@serwist/turbopack/worker";
-import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
-import { NetworkOnly, Serwist } from "serwist";
+import type { PrecacheEntry, SerwistGlobalConfig, SerwistPlugin } from "serwist";
+import { ExpirationPlugin, NetworkFirst, Serwist } from "serwist";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -12,12 +12,39 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
-// defaultCache guarda TODA respuesta GET de /api/* (salvo /api/auth) en el
-// cache "apis" por 24 h con NetworkFirst. Eso incluia listas, direcciones,
-// miembros y hasta los mensajes de soporte del panel admin: quedaban en el
-// disco despues del logout y, sin red, se le servian al proximo que usara el
-// navegador. Estas rutas van siempre a la red y nunca se guardan.
-const RUTAS_PRIVADAS = /^\/api\/(listas|direcciones|usuarios|admin|support)(\/|$)/;
+// Si el servidor confirma que la región no está soportada,
+// limpiamos las respuestas de API cacheadas y avisamos a las pestañas abiertas.
+const CACHES_DE_DATOS = new Set([
+  'apis',
+]);
+
+const regionGuard: SerwistPlugin = {
+  fetchDidSucceed: async ({ response }) => {
+    if (response.status !== 403) return response;
+
+    const body = await response.clone().json().catch(() => null);
+
+    if (body?.error !== 'REGION_NOT_SUPPORTED') {
+      return response;
+    }
+
+    const nombres = await caches.keys();
+
+    await Promise.all(
+      nombres
+        .filter((nombre) => CACHES_DE_DATOS.has(nombre))
+        .map((nombre) => caches.delete(nombre)),
+    );
+
+    const clientes = await self.clients.matchAll({ type: 'window' });
+
+    clientes.forEach((cliente) => {
+      cliente.postMessage({ type: 'REGION_BLOCKED' });
+    });
+
+    return response;
+  },
+};
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
@@ -26,8 +53,19 @@ const serwist = new Serwist({
   navigationPreload: true,
   runtimeCaching: [
     {
-      matcher: ({ sameOrigin, url: { pathname } }) => sameOrigin && RUTAS_PRIVADAS.test(pathname),
-      handler: new NetworkOnly(),
+      matcher: ({ sameOrigin, url }) =>
+        sameOrigin && url.pathname.startsWith('/api/'),
+      handler: new NetworkFirst({
+        cacheName: 'apis',
+        networkTimeoutSeconds: 10,
+        plugins: [
+          regionGuard,
+          new ExpirationPlugin({
+            maxEntries: 16,
+            maxAgeSeconds: 86400,
+          }),
+        ],
+      }),
     },
     ...defaultCache,
   ],

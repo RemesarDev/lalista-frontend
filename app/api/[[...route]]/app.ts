@@ -18,6 +18,10 @@ import { adminRouter } from './admin';
 import { supportRouter } from './support';
 import { promocionesRouter } from './promociones';
 import { origenesCors } from '@/app/_lib/origenes';
+import {
+    permiteBypassGeograficoLocal,
+    paisPermitido,
+} from '@/app/_lib/geo';
 
 export const app = new Hono().basePath('/api');
 
@@ -120,6 +124,34 @@ app.use('*', cors({
     },
     credentials: true,
 }));
+
+// ==========================================
+// RESTRICCIÓN GEOGRÁFICA DE LA API
+// ==========================================
+app.use('*', async (c, next) => {
+    const hostname = new URL(c.req.url).hostname;
+    const headers = c.req.raw.headers;
+
+    const bypassLocalSinPais =
+        permiteBypassGeograficoLocal(hostname) &&
+        !headers.has('x-vercel-ip-country');
+
+    if (paisPermitido(headers) || bypassLocalSinPais) {
+        await next();
+        return;
+    }
+
+    return c.json(
+        {
+            error: 'REGION_NOT_SUPPORTED',
+            message: 'Lalista actualmente está disponible solo en Argentina.',
+        },
+        403,
+        {
+            'Cache-Control': 'private, no-store, max-age=0',
+        },
+    );
+});
 
 // Las respuestas con datos de un usuario no se guardan en ningun cache: ni el
 // del navegador, ni proxies intermedios. El service worker tiene su propia

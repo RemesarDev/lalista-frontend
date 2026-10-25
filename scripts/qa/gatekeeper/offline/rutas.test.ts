@@ -68,7 +68,10 @@ function concretar(ruta: string) {
 }
 
 async function pedir(metodo: string, ruta: string, cookie: string | null) {
-  const headers: Record<string, string> = { origin: 'http://localhost:3000' };
+  const headers: Record<string, string> = {
+    origin: 'http://localhost:3000',
+    'x-vercel-ip-country': 'AR',
+  };
   if (cookie) headers.cookie = cookie;
   const conBody = ['POST', 'PATCH', 'PUT'].includes(metodo);
   if (conBody) headers['content-type'] = 'application/json';
@@ -128,7 +131,14 @@ describe('Inventario de rutas de la API', () => {
     for (const [metodo, ruta, body] of casos) {
       const res = await app.request(ruta, {
         method: metodo,
-        headers: body ? { 'content-type': 'application/json' } : {},
+        headers: body
+          ? {
+              'content-type': 'application/json',
+              'x-vercel-ip-country': 'AR',
+            }
+          : {
+              'x-vercel-ip-country': 'AR',
+            },
         body: body ? JSON.stringify(body) : undefined,
       });
       assert.equal(res.status, 401, `${metodo} ${ruta}`);

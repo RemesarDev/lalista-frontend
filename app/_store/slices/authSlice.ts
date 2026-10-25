@@ -3,6 +3,17 @@ import type { StoreState } from '../store';
 import { authClient, type User } from '../../_lib/auth-client';
 import { analytics } from '@/app/_lib/services/analyticsService';
 
+// Respuestas de /api/* que versiones anteriores del service worker guardaron
+// en Cache Storage (ver app/sw.ts). Se borran al cerrar sesion para que no
+// queden listas ni direcciones de esta cuenta en el dispositivo.
+async function borrarCachesPrivadas() {
+  try {
+    if (typeof caches !== 'undefined') await caches.delete('apis');
+  } catch {
+    // Sin Cache Storage (modo privado, navegador viejo): no hay nada que borrar.
+  }
+}
+
 
 export interface AuthSlice {
   user: User | null;
@@ -13,6 +24,7 @@ export interface AuthSlice {
   registroConEmail: (email: string, password: string, name: string) => Promise<{ success: boolean; requiereVerificacion?: boolean; error?: any }>;
   logout: () => Promise<void>;
   borrarCuenta: (password: string) => Promise<{ success: boolean; error?: any }>;
+  cambiarContrasena: (actual: string, nueva: string, cerrarOtrasSesiones: boolean) => Promise<{ success: boolean; error?: unknown }>;
   checkAuth: () => Promise<User | null>;
 }
 
@@ -110,6 +122,7 @@ export const createAuthSlice: StateCreator<StoreState, [], [], AuthSlice> = (set
       await authClient.signOut();
     } finally {
       set({ user: null, loadingAuth: false });
+      await borrarCachesPrivadas();
       get().limpiarLista();
       get().limpiarDirecciones();
       // Sin esto queda el barrio visible en el header y cero sucursales, y la
@@ -117,6 +130,25 @@ export const createAuthSlice: StateCreator<StoreState, [], [], AuthSlice> = (set
       // Además, en un dispositivo compartido la dirección del que se fue
       // seguiría a la vista.
       get().limpiarUbicacion();
+    }
+  },
+
+  // No toca loadingAuth a proposito: la pagina de perfil muestra "Cargando..."
+  // mientras loadingAuth es true, y eso desmontaria el modal a mitad del envio.
+  // El servidor exige la clave actual, valida la nueva con la misma regla que
+  // el registro (auth-hardening.ts) y, con revokeOtherSessions, cierra las
+  // sesiones de los otros dispositivos y emite una cookie nueva para este.
+  cambiarContrasena: async (actual, nueva, cerrarOtrasSesiones) => {
+    try {
+      const { error } = await authClient.changePassword({
+        currentPassword: actual,
+        newPassword: nueva,
+        revokeOtherSessions: cerrarOtrasSesiones,
+      });
+      if (error) return { success: false, error };
+      return { success: true };
+    } catch (error) {
+      return { success: false, error };
     }
   },
 
@@ -134,6 +166,7 @@ export const createAuthSlice: StateCreator<StoreState, [], [], AuthSlice> = (set
           }
           await authClient.signOut();
           set({ user: null, loadingAuth: false });
+          await borrarCachesPrivadas();
           get().limpiarLista();
           get().limpiarDirecciones();
           get().limpiarUbicacion();

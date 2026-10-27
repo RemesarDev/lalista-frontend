@@ -39,22 +39,22 @@ export default function HeaderLocation() {
 
   return (
     <>
-      <div className="flex items-center gap-2 w-full justify-between px-2 min-w-0">
+      <div className="flex items-center gap-2 w-full justify-between px-2 min-w-0 md:gap-4 md:px-0">
 
         {/* Selector de Dirección */}
         <div
           role="button"
           onClick={() => setSheetAbierto(true)}
-          className="flex items-center gap-1.5 rounded-md bg-white/10 px-2 py-1 text-xs text-white border border-white/10 cursor-pointer flex-1 mr-2 min-w-0"
+          className="flex items-center gap-1.5 rounded-md bg-white/10 px-2 py-1 text-xs text-white border border-white/10 cursor-pointer flex-1 mr-2 min-w-0 md:mr-0 md:rounded-full md:px-3 md:py-1.5 md:text-sm md:border-white/20 md:transition md:hover:bg-white/15"
         >
-          <MapPinIcon className="text-[10px] shrink-0" />
+          <MapPinIcon className="text-[10px] shrink-0 md:text-base" />
           <span className="truncate font-medium block">
             {ubicacion.nombreLugar || 'Elegí tu dirección'}
           </span>
         </div>
 
         {/* Slider de radio */}
-        <div className="w-24 shrink-0 scale-90">
+        <div className="w-24 shrink-0 scale-90 md:w-auto md:scale-100">
           <SliderHorizontal
             value={ubicacion.radioBusqueda}
             min={1}

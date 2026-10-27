@@ -12,7 +12,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     <AppProviders>
       <div className="flex flex-col min-h-screen bg-slate-50/50">
         <Header />
-          <main className="w-full max-w-7xl mx-auto flex-initial pb-24 md:pb-6 px-4 sm:px-6">
+          <main className="w-full max-w-7xl mx-auto flex-initial pb-24 md:pb-6 px-4 sm:px-6 md:pl-28 2xl:pl-6">
             {children}
           </main>
         <Navigation />

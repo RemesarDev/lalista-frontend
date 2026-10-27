@@ -92,12 +92,14 @@ export default function Navigation() {
         : 'bg-primary-400';
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-accent-300 py-2 px-6 z-50 md:hidden shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
-      <div className="flex items-center justify-around max-w-md mx-auto">
+    // En mobile es la barra inferior; desde md pasa a ser una barra vertical
+    // flotante al costado izquierdo, centrada en el alto de la pantalla.
+    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-accent-300 py-2 px-6 z-50 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] md:bottom-auto md:right-auto md:left-4 md:top-1/2 md:-translate-y-1/2 md:border md:rounded-2xl md:px-2 md:py-4 md:shadow-lg">
+      <div className="flex items-center justify-around max-w-md mx-auto md:flex-col md:gap-5 md:max-w-none">
         {/* BUSCAR */}
         <Link
           href="/buscar"
-          className={`flex flex-col items-center gap-0.5 transition ${isActive('/buscar') ? 'text-primary-400' : 'text-slate-400 hover:text-primary-500'}`}
+          className={`flex flex-col items-center gap-0.5 md:w-16 transition ${isActive('/buscar') ? 'text-primary-400' : 'text-slate-400 hover:text-primary-500'}`}
         >
           <MagnifyingGlassIcon className="w-6 h-6" strokeWidth={1.5} />
           <span className="text-[10px] font-semibold font-sans">Buscar</span>
@@ -106,7 +108,7 @@ export default function Navigation() {
         {/* MI LISTA */}
         <Link
           href="/mi-lista"
-          className={`flex flex-col items-center gap-0.5 transition relative ${isActive('/mi-lista') ? 'text-primary-400' : 'text-slate-400 hover:text-primary-500'}`}
+          className={`flex flex-col items-center gap-0.5 md:w-16 transition relative ${isActive('/mi-lista') ? 'text-primary-400' : 'text-slate-400 hover:text-primary-500'}`}
         >
           <ShoppingCartIcon className="w-6 h-6" weight={isActive('/mi-lista') ? 'fill' : 'light'} />
           <span className="text-[10px] font-semibold font-sans">Mi Lista</span>
@@ -122,7 +124,7 @@ export default function Navigation() {
         {/* COMPARAR */}
         <Link
           href="/comparativa"
-          className={`flex flex-col items-center gap-0.5 transition relative ${isActive('/comparativa') ? 'text-primary-400' : 'text-slate-400 hover:text-primary-500'}`}
+          className={`flex flex-col items-center gap-0.5 md:w-16 transition relative ${isActive('/comparativa') ? 'text-primary-400' : 'text-slate-400 hover:text-primary-500'}`}
         >
           <ScalesIcon className="w-6 h-6" weight={isActive('/comparativa') ? 'fill' : 'light'} />
           <span className="text-[10px] font-semibold font-sans">Comparar</span>
@@ -137,7 +139,7 @@ export default function Navigation() {
         {user && (
           <Link
             href="/mis-listas"
-            className={`flex flex-col items-center gap-0.5 transition ${isActive('/mis-listas') ? 'text-primary-400' : 'text-slate-400 hover:text-primary-500'}`}
+            className={`flex flex-col items-center gap-0.5 md:w-16 transition ${isActive('/mis-listas') ? 'text-primary-400' : 'text-slate-400 hover:text-primary-500'}`}
           >
             <ListIcon className="w-6 h-6" weight={isActive('/mis-listas') ? 'fill' : 'light'} />
             <span className="text-[10px] font-semibold font-sans">Mis listas</span>

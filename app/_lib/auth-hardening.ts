@@ -13,7 +13,7 @@
 // no dependa del alias.
 // =============================================================================
 
-import { APIError, createAuthMiddleware, getIp, getSessionFromCtx } from "better-auth/api";
+import { APIError, createAuthMiddleware, getIP, getSessionFromCtx } from "better-auth/api";
 import { motivoPasswordInvalida } from "./utils/reglasPassword";
 import { motivoNombreInvalido } from "./utils/reglasNombre";
 
@@ -162,7 +162,7 @@ export function crearHooksBefore(opciones: OpcionesHardening = {}) {
       case "/sign-in/email": {
         if (!opciones.limitarIntentosLogin || typeof body.email !== "string") return;
         const email = body.email.trim().toLowerCase();
-        const ip = ctx.request ? getIp(ctx.request, ctx.context.options) : null;
+        const ip = ctx.request ? getIP(ctx.request, ctx.context.options) : null;
         const { permitido, reintentarEnSeg } = await opciones.limitarIntentosLogin({ email, ip });
         if (!permitido) {
           const segundos = Math.max(1, Math.ceil(reintentarEnSeg ?? 60));

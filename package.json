@@ -12,13 +12,14 @@
     "test:gatekeeper:remoto": "node --test --test-reporter=spec scripts/qa/gatekeeper/blackbox.test.mjs"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.7.14",
     "@hono/zod-validator": "^0.8.0",
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/supabase-js": "^2.106.2",
     "@upstash/ratelimit": "^2.2.0",
     "@upstash/redis": "^1.39.0",
     "@vis.gl/react-google-maps": "^1.8.3",
-    "better-auth": "1.6.23",
+    "better-auth": "^1.7.14",
     "hono": "^4.12.27",
     "leaflet": "^1.9.4",
     "next": "^16.2.6",
@@ -28,7 +29,7 @@
     "react-dom": "^19.2.6",
     "react-leaflet": "^5.0.0",
     "sonner": "^2.0.8",
-    "zod": "^4.4.3",
+    "zod": "^4.6.7",
     "zustand": "^5.0.14"
   },
   "devDependencies": {

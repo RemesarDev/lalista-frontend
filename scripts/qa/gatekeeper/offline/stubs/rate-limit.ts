@@ -5,13 +5,11 @@ import type { BetterAuthRateLimitStorage } from 'better-auth';
 import type { LimitadorLogin } from '../../../../../app/_lib/auth-hardening';
 
 export const ratelimit = {
-  limit: async () => ({ success: true, limit: 50, remaining: 49, reset: Date.now() + 60_000, pending: Promise.resolve() }),
+    limit: async () => ({ success: true, limit: 50, remaining: 49, reset: Date.now() + 60_000, pending: Promise.resolve() }),
 };
 
 export const limitarIntentosLogin: LimitadorLogin = async () => ({ permitido: true });
 
 export const almacenRateLimitAuth: BetterAuthRateLimitStorage = {
-  get: async () => null,
-  set: async () => {},
-  consume: async () => ({ allowed: true, retryAfter: null }),
+    consume: async () => ({ allowed: true, retryAfter: null }),
 };

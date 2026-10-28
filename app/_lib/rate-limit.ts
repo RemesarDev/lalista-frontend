@@ -84,7 +84,7 @@ return {actual, ttl}
 const PREFIJO_BETTER_AUTH = 'lalista:ba-rl:';
 
 export const almacenRateLimitAuth: BetterAuthRateLimitStorage = {
-    async consume(key, { window, max }) {
+    async consume(key: string, { window, max }: { window: number; max: number }) {
         try {
             const [actual, ttl] = await redis.eval<[number], [number, number]>(
                 SCRIPT_CONSUMIR,
@@ -96,22 +96,6 @@ export const almacenRateLimitAuth: BetterAuthRateLimitStorage = {
         } catch (err) {
             console.error('[RATE LIMIT AUTH] Redis no disponible, permitiendo request:', err);
             return { allowed: true, retryAfter: null };
-        }
-    },
-    // get/set solo los usa el camino viejo (sin consume). Quedan para cumplir
-    // la interfaz.
-    async get(key) {
-        try {
-            return (await redis.get(PREFIJO_BETTER_AUTH + 'legacy:' + key)) ?? null;
-        } catch {
-            return null;
-        }
-    },
-    async set(key, value) {
-        try {
-            await redis.set(PREFIJO_BETTER_AUTH + 'legacy:' + key, value, { ex: 3600 });
-        } catch {
-            // fail-open
         }
     },
 };

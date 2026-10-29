@@ -1,4 +1,4 @@
-import { PlusIcon, MinusIcon, ShoppingBagIcon } from '@phosphor-icons/react/dist/ssr';
+import { PlusIcon, MinusIcon, ShoppingBagIcon, MapPinIcon } from '@phosphor-icons/react/dist/ssr';
 import { useState } from 'react';
 import { Producto } from '@/app/_types/productos';
 import {formatearNombre, formatearPrecio} from '@/app/_lib/utils/formatters';
@@ -99,11 +99,12 @@ export const ProductCard = ({ producto, onAgregar, isPriority = false }: Props) 
               </div>
             ))
           ) : (
-            <Link 
+            <Link
               href="/ubicacion"
-              className="text-[10px] text-center text-primary-500 font-semibold py-1 hover:underline"
+              className="flex items-center justify-center gap-1 py-1 text-[10px] font-semibold text-slate-500 transition-colors hover:text-primary-500"
             >
-              📍 Ubicate en el mapa tu ubicación para ver precios
+              <MapPinIcon size={12} weight="bold" className="shrink-0 text-primary-500" />
+              Elegí tu ubicación para ver precios
             </Link>
           )}
         </div>

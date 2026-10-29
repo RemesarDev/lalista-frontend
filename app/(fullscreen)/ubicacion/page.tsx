@@ -96,9 +96,6 @@ function ContenidoMapa() {
         sucursalesCercanas={sucursalesCercanas} 
       />
 
-      {/* CONTROLES ZOOM MANUAL */}
-      <ControlesZoom zoom={zoom} setZoom={setZoom} />
-
       {/* BOTÓN VOLVER */}
       <Link 
         href="/" 
@@ -106,16 +103,6 @@ function ContenidoMapa() {
       >
         <ArrowLeftIcon weight="bold" className="text-xs" />
       </Link>
-
-      {/* SLIDER VERTICAL DE RANGO */}
-      <SliderVertical
-        value={radio}
-        min={1}
-        max={10}
-        step={0.1}
-        onChange={setRadio}
-        isFocused={isFocused}
-      />
 
       {/* BUSCADOR MODULARIZADO */}
       <BuscadorUbicacion 
@@ -130,17 +117,36 @@ function ContenidoMapa() {
         errorSugerencias={errorSugerencias}
       />
 
-      {/* BOTÓN GPS */}
-      <button 
-        onClick={obtenerGeolocalizacionReal}
-        disabled={cargandoGps || cargandoSucursales}
-        style={{ bottom: 'calc(8rem + env(safe-area-inset-bottom))' }}
-        className={`absolute right-4 z-30 bg-slate-900 hover:bg-slate-800 active:scale-[0.92] text-white p-4 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 border border-slate-800 cursor-pointer 
-          ${isFocused ? 'opacity-10 pointer-events-none' : 'opacity-100'} 
-          ${cargandoGps ? 'animate-pulse opacity-50 cursor-wait' : ''}`}
+      {/* CONTROLES DEL COSTADO DERECHO: zoom, radio y GPS van en una sola
+          columna, entre el buscador y el botón de guardar. Antes cada uno se
+          ubicaba por su cuenta y en pantallas bajas (zoom del celular o
+          pantalla horizontal) se pisaban. La barra de km se achica si falta alto. */}
+      <div
+        className="absolute right-4 top-20 z-30 flex flex-col items-center gap-3 pointer-events-none"
+        style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}
       >
-        <CrosshairIcon weight="fill" className={`text-xl text-red-400 ${cargandoGps ? 'animate-spin' : ''}`} />
-      </button>
+        <ControlesZoom zoom={zoom} setZoom={setZoom} />
+
+        <SliderVertical
+          value={radio}
+          min={1}
+          max={10}
+          step={0.1}
+          onChange={setRadio}
+          isFocused={isFocused}
+        />
+
+        {/* BOTÓN GPS */}
+        <button 
+          onClick={obtenerGeolocalizacionReal}
+          disabled={cargandoGps || cargandoSucursales}
+          className={`shrink-0 bg-slate-900 hover:bg-slate-800 active:scale-[0.92] text-white p-4 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 border border-slate-800 cursor-pointer 
+            ${isFocused ? 'opacity-10 pointer-events-none' : 'opacity-100 pointer-events-auto'} 
+            ${cargandoGps ? 'animate-pulse opacity-50 cursor-wait' : ''}`}
+        >
+          <CrosshairIcon weight="fill" className={`text-xl text-red-400 ${cargandoGps ? 'animate-spin' : ''}`} />
+        </button>
+      </div>
 
       {/* BOTÓN GUARDAR UBICACIÓN FILTRO */}
       <div 

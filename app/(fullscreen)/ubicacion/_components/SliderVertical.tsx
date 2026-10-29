@@ -64,16 +64,16 @@ export default function SliderVertical({ value, min, max, step, onChange, isFocu
 
   return (
     <div
-      className={`absolute right-2 top-[32%] z-20 flex flex-col items-center gap-1 transition-all duration-300 select-none
-        ${isFocused ? 'opacity-10 pointer-events-none' : 'opacity-100'}`}
+      className={`flex min-h-0 flex-1 flex-col items-center justify-center gap-1 transition-all duration-300 select-none
+        ${isFocused ? 'opacity-10 pointer-events-none' : 'opacity-100 pointer-events-auto'}`}
     >
-      <div className="bg-slate-900 text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow-md">
+      <div className="shrink-0 bg-slate-900 text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow-md">
         {value.toFixed(1)} km
       </div>
 
       <div
         ref={trackRef}
-        className="relative w-2 h-36 rounded-full bg-slate-300 cursor-pointer"
+        className="relative w-2 h-36 min-h-10 shrink rounded-full bg-slate-300 cursor-pointer"
         onMouseDown={handleMouseDown}
         style={{ touchAction: 'none' }}
       >

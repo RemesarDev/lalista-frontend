@@ -17,7 +17,7 @@ export default function ControlesZoom({ zoom, setZoom }: ControlesZoomProps) {
   };
 
   return (
-    <div className="absolute top-20 right-4 z-30 flex flex-col bg-white border border-slate-200/80 shadow-xl rounded-xl overflow-hidden">
+    <div className="pointer-events-auto flex shrink-0 flex-col bg-white border border-slate-200/80 shadow-xl rounded-xl overflow-hidden">
       <button 
         type="button" 
         onClick={() => cambiarZoom(1)} 

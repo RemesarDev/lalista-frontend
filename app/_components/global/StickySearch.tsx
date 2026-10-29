@@ -27,7 +27,7 @@ export default function StickySearch({ children }: { children?: ReactNode }) {
   // tiempo.
   const [escribiendo, setEscribiendo] = useState(false);
   const setTerminoBusqueda = useListaStore((state) => state.setTerminoBusqueda);
-  const { visibles: filtros, descartar: descartarPendientes } = useFiltrosDiferidos();
+  const { descartar: descartarPendientes } = useFiltrosDiferidos();
 
   // Mantenemos sincronizado el input por si la búsqueda se limpia desde otro lado
   useEffect(() => {
@@ -52,11 +52,10 @@ export default function StickySearch({ children }: { children?: ReactNode }) {
       const modo = searchParams.get('modo');
       const grupoId = searchParams.get('grupoId');
       const comparar = searchParams.get('comparar');
-      // Se toman los filtros marcados, aunque esten esperando para aplicarse:
-      // asi viajan en esta misma busqueda en lugar de perderse o disparar
-      // otra peticion despues.
-      const categoria = filtros.categoria;
-      const etiquetas = filtros.etiquetas.join(',');
+      // Una busqueda nueva arranca sin filtros: si el usuario habia tocado una
+      // categoria o una etiqueta, se limpian. Antes sobrevivian y quedaban
+      // filtrando todas las busquedas siguientes sin que se notara. Lo que
+      // estaba esperando a aplicarse tambien se descarta.
       descartarPendientes();
 
       // Empezamos los parámetros desde cero para limpiar basuras previas (ej: paginación)
@@ -74,11 +73,6 @@ export default function StickySearch({ children }: { children?: ReactNode }) {
       // La seleccion para comparar sobrevive a una busqueda nueva: el usuario
       // elige una Sprite, busca "coca" y espera que la Sprite siga elegida.
       if (comparar) params.set('comparar', comparar);
-      // El filtro de categoria y las etiquetas dietarias tambien sobreviven:
-      // si el usuario ya eligio "Almacen" y despues escribe "aceite", espera
-      // que las dos condiciones se crucen, no que se pierda la categoria.
-      if (categoria) params.set('categoria', categoria);
-      if (etiquetas) params.set('etiquetas', etiquetas);
       
       // Resultados nuevos: se vuelve arriba a mano. El scroll automatico de
       // Next saltea los elementos sticky y dejaria el comienzo de la lista

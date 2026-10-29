@@ -154,11 +154,18 @@ function ContenidoMapa() {
             // 1. Ejecuta la confirmación + la búsqueda de sucursales en Supabase
             await confirmarYBuscarSucursales();
 
-            // 2. Redirección manteniendo la búsqueda previa si es reciente
-            const { terminoBusqueda, timeTerminoBusqueda } = useListaStore.getState();
+            // 2. Volver a la búsqueda que el usuario estaba mirando.
+            // `ultimaBusqueda` la guarda /buscar cada vez que se muestra, venga
+            // de donde venga (buscador del inicio, chips de categoría, filtros),
+            // y trae término + categoría + etiquetas. No se persiste, así que
+            // si la página se recargó caemos al último término escrito en el
+            // buscador, si es reciente.
+            const { ultimaBusqueda, terminoBusqueda, timeTerminoBusqueda } = useListaStore.getState();
             const esReciente = (Date.now() - timeTerminoBusqueda) < (60 * 60 * 1000);
 
-            if (terminoBusqueda && esReciente) {
+            if (ultimaBusqueda) {
+              router.push(`/buscar?${ultimaBusqueda}`);
+            } else if (terminoBusqueda && esReciente) {
               router.push(`/buscar?q=${encodeURIComponent(terminoBusqueda)}`);
             } else {
               router.push('/buscar');

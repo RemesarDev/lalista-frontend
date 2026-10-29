@@ -1,7 +1,7 @@
 'use client';
 
 import { Toaster } from 'sonner';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 
 /**
  * Lugar donde aparecen los avisos flotantes (toasts) de toda la app.
@@ -17,9 +17,14 @@ import { useSearchParams } from 'next/navigation';
  * en mobile queda arriba de la navegacion inferior. Si AvisoComparar esta a la
  * vista (?comparar= con un solo producto), los avisos se apilan arriba de el
  * para no taparlo.
+ *
+ * En /ubicacion no hay navegacion inferior y abajo estan el boton de GPS y el
+ * de guardar: ahi los avisos van arriba, debajo del buscador.
  */
 export function ContenedorAvisos() {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const enMapa = pathname === '/ubicacion';
   const comparando = (searchParams.get('comparar') || '').split(',').filter(Boolean);
   const hayAvisoComparar = comparando.length === 1;
 
@@ -29,11 +34,11 @@ export function ContenedorAvisos() {
 
   return (
     <Toaster
-      position="bottom-center"
+      position={enMapa ? 'top-center' : 'bottom-center'}
       visibleToasts={3}
       gap={8}
-      offset={{ bottom: abajo }}
-      mobileOffset={{ bottom: abajo, left: 16, right: 16 }}
+      offset={enMapa ? { top: '5rem' } : { bottom: abajo }}
+      mobileOffset={enMapa ? { top: '5rem', left: 16, right: 16 } : { bottom: abajo, left: 16, right: 16 }}
       containerAriaLabel="Avisos"
       // Los avisos son custom (sin estilos de sonner): sin esto cada uno toma
       // el ancho de su texto y quedan de distintos tamaños.

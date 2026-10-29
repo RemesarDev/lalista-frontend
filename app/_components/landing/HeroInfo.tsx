@@ -4,18 +4,24 @@ import CategoriaChips from './CategoriaChips';
 import { useRouter } from 'next/navigation';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr';
 import { analytics } from '@/app/_lib/services/analyticsService';
+import { useListaStore } from '@/app/_store/store';
 
 export default function HeroInfo() {
   const [query, setQuery] = useState("");
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const setTerminoBusqueda = useListaStore((state) => state.setTerminoBusqueda);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (query.trim().length >= 3) {
-      analytics.productSearched(query.trim(), true).catch(console.error);
+    const terminoLimpio = query.trim();
+    if (terminoLimpio.length >= 3) {
+      analytics.productSearched(terminoLimpio, true).catch(console.error);
       inputRef.current?.blur();
-      router.push(`/buscar?q=${encodeURIComponent(query)}`);
+      // Igual que el buscador de /buscar: se guarda el término para poder
+      // volver a esta búsqueda después de elegir la ubicación.
+      setTerminoBusqueda(terminoLimpio);
+      router.push(`/buscar?q=${encodeURIComponent(terminoLimpio)}`);
     }
   };
 

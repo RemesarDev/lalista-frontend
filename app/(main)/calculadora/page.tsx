@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowsClockwiseIcon,
-  ChartLineUpIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   ShoppingCartIcon,
@@ -56,6 +55,19 @@ export default function CalculadoraPage() {
       eliminarChanguito(id);
     }
   };
+
+  // Con productos en la lista y ningún changuito todavía, el seguimiento
+  // arranca solo y se va directo a la calculadora, sin pantalla intermedia.
+  // Una sola vez por visita: si el usuario borra el último changuito no lo
+  // recreamos; puede volver a empezar con "Seguir mi lista actual".
+  const autoIniciadoRef = useRef(false);
+  useEffect(() => {
+    if (!cargado || autoIniciadoRef.current) return;
+    if (changuitos.length === 0 && lista.length > 0) {
+      autoIniciadoRef.current = true;
+      iniciarSeguimiento(lista);
+    }
+  }, [cargado, changuitos.length, lista, iniciarSeguimiento]);
 
   // `useInflacion` sigue registrando el seguimiento propio mes a mes en
   // segundo plano (precio de hoy en cada supermercado congelado) — eso
@@ -129,42 +141,22 @@ export default function CalculadoraPage() {
         </p>
       </div>
 
-      {!cargado ? null : changuitos.length === 0 ? (
-        lista.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-10 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-50 text-slate-400">
-              <ShoppingCartIcon size={22} weight="light" />
-            </div>
-            <h3 className="mt-4 text-sm font-bold text-slate-900">Todavía no tenés productos en tu lista</h3>
-            <p className="mt-1 mb-5 text-xs text-slate-400">
-              Agregá productos a tu lista para poder empezar a seguir cómo evoluciona su precio.
-            </p>
-            <DesktopActionButton
-              href="/buscar"
-              label="Buscar productos"
-              icon={<MagnifyingGlassIcon weight="bold" />}
-              color="lila"
-            />
+      {!cargado ? null : changuitos.length === 0 && lista.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-10 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-50 text-slate-400">
+            <ShoppingCartIcon size={22} weight="light" />
           </div>
-        ) : (
-          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-              <ChartLineUpIcon size={22} weight="light" />
-            </div>
-            <h3 className="mt-4 text-sm font-bold text-slate-900">Empezá a seguir este changuito</h3>
-            <p className="mt-1 mb-5 text-xs text-slate-400">
-              Le damos seguimiento a los productos que elegis y todos los meses vamos a ver cómo les fue con el
-              precio a cada uno, comparado con el INDEC.
-            </p>
-            <DesktopActionButton
-              onClick={() => iniciarSeguimiento(lista)}
-              label="Empezar a seguir"
-              icon={<ChartLineUpIcon weight="bold" />}
-              color="lila"
-              variant="solid"
-            />
-          </div>
-        )
+          <h3 className="mt-4 text-sm font-bold text-slate-900">Todavía no tenés productos en tu lista</h3>
+          <p className="mt-1 mb-5 text-xs text-slate-400">
+            Agregá productos a tu lista para poder empezar a seguir cómo evoluciona su precio.
+          </p>
+          <DesktopActionButton
+            href="/buscar"
+            label="Buscar productos"
+            icon={<MagnifyingGlassIcon weight="bold" />}
+            color="lila"
+          />
+        </div>
       ) : (
         <>
           {/* Selector de changuitos: se pueden tener varios en simultáneo.

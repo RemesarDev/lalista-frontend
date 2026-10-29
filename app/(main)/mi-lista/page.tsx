@@ -39,6 +39,8 @@ interface ModalCompartirContenidoState {
     listaNombre: string;
 }
 
+
+
 function ListaProductos({ simplificado }: { simplificado: boolean }) {
   const lista = useListaStore((state) => state.lista);
   const actualizarCantidadGrupo = useListaStore((state) => state.actualizarCantidadGrupo);
@@ -48,6 +50,8 @@ function ListaProductos({ simplificado }: { simplificado: boolean }) {
 
   const { quitarGrupo, quitarOpcion } = useQuitarConDeshacer();
   const [grupoAbiertoId, setGrupoAbiertoId] = useState<string | null>(null);
+
+
 
   const toggleAbierto = (grupoId: string) => {
     setGrupoAbiertoId((prev) => (prev === grupoId ? null : grupoId));
@@ -125,6 +129,66 @@ function ListaProductos({ simplificado }: { simplificado: boolean }) {
   );
 }
 
+const MOTIVO_CUENTA = 'Creá una cuenta o iniciá sesión para compartir tu lista';
+const MOTIVO_GUARDAR = 'Guardá la lista para poder compartirla';
+
+function CompartirBloqueado({ motivo }: { motivo: string }) {
+  const [visible, setVisible] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!visible) return;
+    const cerrar = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setVisible(false);
+    };
+    document.addEventListener('pointerdown', cerrar);
+    return () => document.removeEventListener('pointerdown', cerrar);
+  }, [visible]);
+
+  const claseBase =
+    'inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-400';
+
+  return (
+    <div
+      ref={ref}
+      className="relative flex items-center gap-2"
+      onMouseEnter={() => setVisible(true)}
+      onMouseLeave={() => setVisible(false)}
+    >
+      <button
+        type="button"
+        aria-disabled="true"
+        aria-label={`Compartir contenido. ${motivo}`}
+        onClick={() => setVisible(true)}
+        className={claseBase}
+      >
+        <ShareNetworkIcon size={16} weight="bold" />
+        <span className="hidden sm:inline">Compartir contenido</span>
+      </button>
+
+      <button
+        type="button"
+        aria-disabled="true"
+        aria-label={`Colaboradores. ${motivo}`}
+        onClick={() => setVisible(true)}
+        className={claseBase}
+      >
+        <UsersIcon size={16} weight="bold" />
+        <span className="hidden sm:inline">Colaboradores</span>
+      </button>
+
+      {visible && (
+        <div
+          role="status"
+          className="absolute right-0 top-full z-20 mt-2 w-56 rounded-lg bg-slate-800 px-3 py-2 text-xs font-medium text-white shadow-lg"
+        >
+          {motivo}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function MiListaPage() {
   const totalEnLista = useListaStore((state) => state.lista.length);
   const checkAuth = useListaStore((state) => state.checkAuth);
@@ -133,7 +197,9 @@ export default function MiListaPage() {
   const listaRol = useListaStore((state) => state.listaRol);
   const listaNombre = useListaStore((state) => state.listaNombre);
   const setListaNombre = useListaStore((state) => state.setListaNombre);
-  
+  const MOTIVO_CUENTA = 'Creá una cuenta o iniciá sesión para compartir tu lista';
+  const MOTIVO_GUARDAR = 'Guardá la lista para poder compartirla';
+
   const isListaVacia = totalEnLista === 0;
 
   // Solo el owner o listas sin ID (locales) pueden editar el nombre
@@ -240,8 +306,8 @@ export default function MiListaPage() {
             )}
           </div>
 
-          {/* Botones de Compartir en la misma primera fila, de izquierda a derecha */}
-          {user && listaId && (
+          {/* Botones de Compartir */}
+          {user && listaId ? (
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => setModalCompartirContenido({
@@ -268,7 +334,11 @@ export default function MiListaPage() {
                 <span className="hidden sm:inline">Colaboradores</span>
               </button>
             </div>
-          )}
+          ) : (
+              <div className="shrink-0">
+                <CompartirBloqueado motivo={user ? MOTIVO_GUARDAR : MOTIVO_CUENTA} />
+              </div>
+              )}
         </div>
 
         {/* SEGUNDA FILA: en mobile, grid de columnas iguales a todo el ancho; en md vuelve al flex original */}

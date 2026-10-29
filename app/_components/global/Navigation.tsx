@@ -22,6 +22,8 @@ export default function Navigation() {
   const totalPulsoRef = useRef(totalEnLista);
   const pulsoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const ultimaBusqueda = useListaStore((state) => state.ultimaBusqueda);
+  
   useEffect(() => {
     const guardado = window.localStorage.getItem(CLAVE_VISTO);
     setUltimoVisto(guardado !== null ? Number(guardado) : 0);
@@ -98,7 +100,7 @@ export default function Navigation() {
       <div className="flex items-center justify-around max-w-md mx-auto md:flex-col md:gap-5 md:max-w-none">
         {/* BUSCAR */}
         <Link
-          href="/buscar"
+          href={ultimaBusqueda ? `/buscar?${ultimaBusqueda}` : '/buscar'}
           className={`flex flex-col items-center gap-0.5 md:w-16 transition ${isActive('/buscar') ? 'text-primary-400' : 'text-slate-400 hover:text-primary-500'}`}
         >
           <MagnifyingGlassIcon className="w-6 h-6" strokeWidth={1.5} />

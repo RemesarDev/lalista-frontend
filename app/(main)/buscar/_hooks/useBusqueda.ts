@@ -5,6 +5,15 @@ import { Producto, BusquedaResponse } from '@/app/_types/productos';
 import { client } from '@/app/_lib/hono-client';
 import { useListaStore } from '@/app/_store/store';
 
+const TTL_RESULTADOS_MS = 30 * 60 * 1000;
+
+const leerCacheResultados = (clave: string) => {
+  const c = useListaStore.getState().cacheResultadosBusqueda;
+  if (!c || c.clave !== clave) return null;
+  if (Date.now() - c.actualizadoEn > TTL_RESULTADOS_MS) return null;
+  return c;
+};
+
 export const useBusqueda = (
   query: string = "",
   categoria: string = "",
@@ -19,15 +28,24 @@ export const useBusqueda = (
   // Antes hacia falta un termino de 3 letras. Ahora tambien alcanza con haber
   // elegido una categoria o una etiqueta: es lo que permite navegar el catalogo
   // sin escribir nada.
-  const hayFiltro = termino.length >= 3 || categoria !== '' || etiquetasParam !== '';
-  const [productos, setProductos] = useState<Producto[]>([]);
-  const [cargando, setCargando] = useState<boolean>(false);
-  const [cargandoMas, setCargandoMas] = useState<boolean>(false);
-  const [pagina, setPagina] = useState<number>(1);
-  const [hayMas, setHayMas] = useState<boolean>(false);
+const hayFiltro = termino.length >= 3 || categoria !== '' || etiquetasParam !== '';
 
-  const { sucursalesIds, guardarCacheBusquedaPrecios, limpiarCacheBusquedaPrecios } = useListaStore();
-  const [hidratado, setHidratado] = useState(false);
+const {
+  sucursalesIds,
+  guardarCacheBusquedaPrecios,
+  limpiarCacheBusquedaPrecios,
+  guardarCacheResultadosBusqueda,
+} = useListaStore();
+
+const claveBusqueda = [termino, categoria, etiquetasParam, (sucursalesIds ?? []).join(',')].join('|');
+const [cacheInicial] = useState(() => (hayFiltro ? leerCacheResultados(claveBusqueda) : null));
+
+const [productos, setProductos] = useState<Producto[]>(cacheInicial?.productos ?? []);
+const [cargando, setCargando] = useState<boolean>(false);
+const [cargandoMas, setCargandoMas] = useState<boolean>(false);
+const [pagina, setPagina] = useState<number>(cacheInicial?.pagina ?? 1);
+const [hayMas, setHayMas] = useState<boolean>(cacheInicial?.hayMas ?? false);
+const [hidratado, setHidratado] = useState(false);
 
   useEffect(() => {
     if (useListaStore.persist.hasHydrated()) {
@@ -50,6 +68,14 @@ export const useBusqueda = (
         setHayMas(false);
         limpiarCacheBusquedaPrecios();
       }
+      return;
+    }
+    const cache = leerCacheResultados(claveBusqueda);
+    if (cache) {
+      setProductos(cache.productos);
+      setPagina(cache.pagina);
+      setHayMas(cache.hayMas);
+      setCargando(false);
       return;
     }
 
@@ -97,7 +123,12 @@ export const useBusqueda = (
         if (data?.productos && Array.isArray(data.productos)) {
           setProductos(data.productos);
           setHayMas(!!data.hasMore);
-          
+          guardarCacheResultadosBusqueda({
+            clave: claveBusqueda,
+            productos: data.productos,
+            pagina: 1,
+            hayMas: !!data.hasMore,
+          });
           const ubi = useListaStore.getState().ubicacion;
           guardarCacheBusquedaPrecios({
             query: termino || categoria || etiquetasParam,
@@ -137,6 +168,8 @@ export const useBusqueda = (
     hidratado, 
     sucursalesIds,
     tieneSucursales,
+    claveBusqueda,
+    guardarCacheResultadosBusqueda,
     guardarCacheBusquedaPrecios,
     limpiarCacheBusquedaPrecios
   ]);
@@ -173,16 +206,23 @@ export const useBusqueda = (
       const data = (await res.json()) as BusquedaResponse & { hasMore?: boolean };
 
       if (data?.productos && Array.isArray(data.productos)) {
-        setProductos((prev) => [...prev, ...data.productos]);
+        const acumulados = [...productos, ...data.productos];
+        setProductos(acumulados);
         setPagina(siguientePagina);
         setHayMas(!!data.hasMore);
+        guardarCacheResultadosBusqueda({
+          clave: claveBusqueda,
+          productos: acumulados,
+          pagina: siguientePagina,
+          hayMas: !!data.hasMore,
+        });
       }
     } catch (error) {
       console.error('Error al cargar más resultados:', error);
     } finally {
       setCargandoMas(false);
     }
-  }, [cargando, cargandoMas, hayMas, hayFiltro, pagina, termino, categoria,
+  }, [productos, claveBusqueda, cargando, guardarCacheResultadosBusqueda, cargandoMas, hayMas, hayFiltro, pagina, termino, categoria,
       etiquetasParam, sucursalesIds, tieneSucursales]);
 
   return { 

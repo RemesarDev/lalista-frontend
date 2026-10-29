@@ -18,7 +18,7 @@ function ResultadosBusqueda() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const query = searchParams.get('q') || "";
-  
+  const setUltimaBusqueda = useListaStore((state) => state.setUltimaBusqueda);
   // Parametros para agregar alternativas
   const modo = searchParams.get('modo');
   const grupoId = searchParams.get('grupoId');
@@ -46,6 +46,14 @@ function ResultadosBusqueda() {
   const eliminarOpcion = useListaStore((state) => state.eliminarOpcion);
 
   const observerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const p = new URLSearchParams();
+    if (query) p.set('q', query);
+    if (categoria) p.set('categoria', categoria);
+    if (etiquetasParam) p.set('etiquetas', etiquetasParam);
+    setUltimaBusqueda(p.toString());
+  }, [query, categoria, etiquetasParam, setUltimaBusqueda]);
 
   useEffect(() => {
     if (!hayMas || cargandoMas || cargando) return;

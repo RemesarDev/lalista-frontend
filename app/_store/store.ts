@@ -49,8 +49,13 @@ export const useListaStore = create<StoreState>()(
       
       // Patrón OMIT: Extraemos todo lo relacionado a la sesión y estados efímeros.
       partialize: (state) => {
-        // Se omiten 'user' y 'loadingAuth' para evitar brechas de seguridad y estados de carga infinitos.
-        const { user, loadingAuth, ...restoDelEstado } = state as any;
+        const { 
+          user, 
+          loadingAuth, 
+          ultimaBusqueda, 
+          cacheResultadosBusqueda,
+          ...restoDelEstado 
+        } = state as any;
         return restoDelEstado;
       },
     }

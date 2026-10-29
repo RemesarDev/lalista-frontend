@@ -1,5 +1,14 @@
 import { StateCreator } from 'zustand';
 import type { StoreState } from '../store';
+import type { Producto } from '@/app/_types/productos';
+
+export interface CacheResultadosBusqueda {
+  clave: string;
+  productos: Producto[];
+  pagina: number;
+  hayMas: boolean;
+  actualizadoEn: number;
+}
 
 export interface SucursalBusqueda { 
   cadena: string;
@@ -83,8 +92,11 @@ export interface ListaSlice {
   setListaActiva: (id: string | null, rol: RolLista | null, nombre: string | null) => void;
   marcarListaSincronizada: () => void;
 
-  
   // Métodos de caché y búsqueda
+  ultimaBusqueda: string;
+  cacheResultadosBusqueda: CacheResultadosBusqueda | null;
+  setUltimaBusqueda: (params: string) => void;
+  guardarCacheResultadosBusqueda: (c: Omit<CacheResultadosBusqueda, 'actualizadoEn'>) => void;
   guardarCacheBusquedaPrecios: (cache: Omit<CacheBusquedaPrecios, 'actualizadoEn'>) => void;
   limpiarCacheBusquedaPrecios: () => void;
   necesitaActualizarPreciosDeLista: () => boolean;
@@ -229,7 +241,15 @@ setListaNombre: (nuevoNombre) => set((state) => {
   setListaActiva: (id, rol, nombre) => set({ listaId: id, listaRol: rol, listaNombre: nombre }),
 
   marcarListaSincronizada: () => set({ listaModificada: false }),
+  
+  ultimaBusqueda: "",
+  cacheResultadosBusqueda: null,
 
+  setUltimaBusqueda: (params) => set({ ultimaBusqueda: params }),
+
+  guardarCacheResultadosBusqueda: (c) => set({
+    cacheResultadosBusqueda: { ...c, actualizadoEn: Date.now() },
+  }),
   guardarCacheBusquedaPrecios: (cache) => set({
     cacheBusquedaPrecios: { ...cache, actualizadoEn: Date.now() },
   }),

@@ -81,7 +81,7 @@ export const createUbicacionSlice: StateCreator<StoreState, [], [], UbicacionSli
     latitud: null,
     longitud: null,
     precision: null,
-    radioBusqueda: 3,
+    radioBusqueda: 8,
     nombreLugar: null,
     cargandoUbicacion: false,
   },

@@ -26,6 +26,7 @@ import { useGestionLista } from './_hooks/useGestionLista';
 import { useQuitarConDeshacer } from './_hooks/useQuitarConDeshacer';
 import { CompartirContenidoListaModal } from '../mis-listas/_components/CompartirContenidoListaModal';
 import { CompartirListaModal } from '../mis-listas/_components/CompartirListaModal';
+import { IrAComparativaButton } from './_components/IrComparativaButton';
 
 // Tipado para el estado del modal de compartir
 interface ModalCompartirState {
@@ -125,6 +126,7 @@ function ListaProductos({ simplificado }: { simplificado: boolean }) {
         <PlusIcon size={18} weight="bold" />
         <span className="text-xs sm:text-sm font-bold">Agregar productos</span>
       </Link>
+      <IrAComparativaButton />
     </div>
   );
 }

@@ -22,6 +22,7 @@ import {
 import { useMisMediosPago } from '@/app/_hooks/useMisMediosPago';
 import { MapPinIcon } from '@phosphor-icons/react/dist/ssr';
 import { DesktopActionButton } from '@/app/_components/global/DesktopActionButton';
+import { IrACalculadoraButton } from './_components/IrCalculadoraButton';
 
 export default function ComparativaPage() {
   const lista = useListaStore((state) => state.lista);
@@ -211,10 +212,13 @@ export default function ComparativaPage() {
             {alternativa2 && detallePromo(alternativa2)}
           </section>
 
-          <aside className="self-start lg:sticky lg:top-4">
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <aside className="self-start lg:sticky lg:top-4 flex flex-col gap-4">
+            {/* El div de arriba */}
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm w-full">
               <TablaDetalleProductos cadenas={topTresCadenas} />
             </div>
+
+            <IrACalculadoraButton fullWidth={true} />
           </aside>
         </div>
 

@@ -39,7 +39,8 @@ function ResultadosBusqueda() {
     categoria,
     etiquetas
   );
-  
+  const terminoLimpio = query.trim();
+  const hayFiltro = terminoLimpio.length >= 3 || categoria !== '' || etiquetas.length > 0;
   const lista = useListaStore((state) => state.lista);
   const agregarProducto = useListaStore((state) => state.agregarProducto);
   const actualizarCantidadGrupo = useListaStore((state) => state.actualizarCantidadGrupo);
@@ -146,6 +147,23 @@ function ResultadosBusqueda() {
     </>
   );
 
+  if (!hayFiltro) return (
+    <div className="col-span-2 flex flex-col items-center justify-center py-16 gap-2 text-center text-slate-400 px-4">
+      <span className="text-4xl">🔎</span>
+      {terminoLimpio.length > 0 ? (
+        <p className="text-sm font-medium">
+          Escribí al menos <strong className="text-orange-500">3 letras</strong> para buscar.
+        </p>
+      ) : (
+        <>
+          <p className="text-sm font-medium">¿Qué producto buscás hoy?</p>
+          <p className="text-xs">
+            Escribí un <strong className="text-orange-500">término</strong> en el buscador (por ejemplo, leche o arroz) o elegí una <strong className="text-orange-500">categoría</strong>.
+          </p>
+        </>
+      )}
+    </div>
+  );
   if (!cargando && productos.length === 0) return (
     <>
       <NotaFiltros />

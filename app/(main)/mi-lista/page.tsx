@@ -65,7 +65,7 @@ function ListaProductos({ simplificado }: { simplificado: boolean }) {
           <ShoppingCartIcon size={22} weight="light" />
         </div>
         <h3 className="mt-4 text-sm font-bold text-slate-900">Tu lista está vacía</h3>
-        <p className="mt-1 mb-5 text-xs text-slate-400">Buscá productos y agregalos para empezar a ahorrar.</p>
+        <p className="mt-1 mb-5 text-xs text-slate-400">Agregá productos para que comparemos sus precios entre las sucursales cercanas.</p>
         <DesktopActionButton
           href="/buscar"
           label="Buscar productos"

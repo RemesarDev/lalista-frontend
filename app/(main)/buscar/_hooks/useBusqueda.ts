@@ -100,7 +100,7 @@ const [hidratado, setHidratado] = useState(false);
               query: {
                 ...filtros,
                 page: '1',
-                limit: '20',
+                limit: '40',
                 sucursales_ids: sucursalesIds.join(','),
               } as any
             }, initOpts)

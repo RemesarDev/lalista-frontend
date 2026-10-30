@@ -1,15 +1,10 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
-import { z } from 'zod';
 import { supabaseHistorico } from '@/app/_lib/supabaseHistorico';
-
-const historicoQuerySchema = z.object({
-  ids_productos: z.string().transform((val) => val.split(',').filter(Boolean)),
-  provincia: z.string(),
-});
+import { historicoQuerySchema } from '@/app/_lib/apiSchemas';
 
 interface FilaHistoricoSepa {
-  periodo: string; // "año-mes-dia"
+  periodo: string; 
   id_producto: string;
   precio_promedio_mensual: number;
 }
@@ -26,7 +21,7 @@ export const historicoRouter = new Hono().get(
   '/historico-precios',
   zValidator('query', historicoQuerySchema),
   async (c) => {
-    const { ids_productos, provincia } = c.req.valid('query');
+    const { ids_productos, provincia, limit, offset } = c.req.valid('query');
     if (!ids_productos.length) return c.json({ historico: [] });
 
     const { data, error } = await supabaseHistorico
@@ -34,7 +29,8 @@ export const historicoRouter = new Hono().get(
       .select('periodo, id_producto, precio_promedio_mensual')
       .in('id_producto', ids_productos)
       .eq('sucursales_provincia', provincia)
-      .order('periodo', { ascending: true });
+      .order('periodo', { ascending: true })
+      .range(offset, offset + limit - 1); 
 
     if (error) return c.json({ error: error.message }, 500);
 

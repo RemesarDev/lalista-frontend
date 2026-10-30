@@ -201,9 +201,27 @@ export const supportMessageSchema = z.object({
     .min(5, { message: 'El mensaje debe tener al menos 5 caracteres' })
     .max(1000, { message: 'El mensaje no puede superar los 1000 caracteres' }),
 });
-
 // ==========================================
 // 9. INFERENCIA DE TIPOS PARA EL FRONTEND
+// ==========================================
+export const historicoQuerySchema = z.object({
+  ids_productos: z.string().transform((val) => val.split(',').filter(Boolean)),
+  provincia: z.string(),
+  limit: z.coerce
+    .number()
+    .int('El límite debe ser un número entero')
+    .positive('El límite debe ser mayor a 0')
+    .max(1000, 'El límite máximo por consulta es 1000 registros')
+    .default(500),
+  offset: z.coerce
+    .number()
+    .int('El offset debe ser un número entero')
+    .nonnegative('El offset no puede ser negativo')
+    .default(0),
+});
+
+// ==========================================
+// 10. INFERENCIA DE TIPOS PARA EL FRONTEND
 // ==========================================
 export type AutocompleteQuery = z.infer<typeof autocompleteQuerySchema>;
 export type GeocodeQuery = z.infer<typeof geocodeQuerySchema>;
@@ -220,3 +238,4 @@ export type AgregarDireccionBody = z.infer<typeof agregarDireccionSchema>;
 export type AnalyticsEventInput = z.infer<typeof analyticsEventSchema>; 
 export type AdminMetricsQuery = z.infer<typeof adminMetricsQuerySchema>;
 export type SupportMessageBody = z.infer<typeof supportMessageSchema>;
+export type HistoricoQuery = z.infer<typeof historicoQuerySchema>;

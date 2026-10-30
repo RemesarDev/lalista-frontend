@@ -53,7 +53,8 @@ NOMBRES_ENTIDAD = {
     "bbva": "BBVA", "mercadopago": "Mercado Pago", "tci": "Tarjeta TCI",
     "icbc": "ICBC", "amex": "American Express", "ciudadania_portena": "Ciudadanía Porteña",
     "beneficios_anses": "ANSES", "patagonia": "Patagonia", "comunidad": "Comunidad Coto",
-    "modo": "MODO", "jubiladosypensionados": "Jubilados y Pensionados", "visa": "Visa",
+    "modo": "MODO", "jubiladosypensionados": "Jubilados y Pensionados", "visa": "Visa", 
+    "Tarjetas de débito",
 }
 
 
@@ -728,7 +729,8 @@ ENTIDADES_OFICIALES = [
     "Jubilados y Pensionados", "Mastercard", "MasClub", "Mercado Pago", "Mi Carrefour",
     "MODO", "Naranja X", "Patagonia", "Santander", "Supervielle", "Tarjeta Carrefour",
     "Tarjeta Sol", "Tarjeta SuCrédito", "Tarjeta TCI", "Tarjeta Titanio", "Tarjeta única",
-    "TLA Exclusivo Plus", "Todos los medios de pago", "Tuya", "Visa", "Visa y Mastercard", "YOY",
+    "TLA Exclusivo Plus", "Todos los medios de pago", "Tuya", "Visa", "Visa y Mastercard", "YOY", 
+    "Tarjetas de débito",
 ]
 
 # Nombres distintos de la misma entidad (en minúscula y sin tildes)

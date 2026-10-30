@@ -179,18 +179,19 @@ export const TablaDetalleProductos = ({ cadenas }: Props) => {
                               </div>
                             </div>
                           ) : (
-                            <div className="flex flex-col items-center justify-center gap-0.5">
-                              <span className="inline-block text-[9px] font-medium leading-tight text-red-500 md:text-xs">
-                                No disponible
-                              </span>
-                              <Link
-                                href={`/buscar?q=${encodeURIComponent(primeraPalabra)}`}
-                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 hover:text-blue-800 dark:text-blue-400 md:text-xs"
-                              >
-                                Buscar otro
-                              </Link>
-                            </div>
-                          )}
+                              <div className="flex flex-col items-center justify-center gap-0.5">
+                                <span className="inline-block text-[9px] font-medium leading-tight text-red-500 md:text-xs">
+                                  No disponible
+                                </span>
+                                <Link
+                                  href={`/buscar?modo=alternativa&grupoId=${grupoId}&q=${encodeURIComponent(primeraPalabra)}`}
+                                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 hover:text-blue-800 dark:text-blue-400 md:text-xs underline"
+                                  title="Agregar una opción alternativa a este grupo de compra"
+                                >
+                                  + Agregar alternativa
+                                </Link>
+                              </div>
+                            )}
                         </td>
                       );
                     })}
@@ -198,22 +199,39 @@ export const TablaDetalleProductos = ({ cadenas }: Props) => {
                 );
               })}
 
-              <tr className="bg-slate-100">
-                <td className="px-1 py-3 font-bold text-slate-900 md:px-6">
-                  TOTAL
-                </td>
-                {cadenas.map((cadena) => (
+            <tr className="bg-slate-100">
+              <td className="px-1 py-3 font-bold text-slate-900 md:px-6">
+                TOTAL
+              </td>
+              {cadenas.map((cadena) => {
+                const totalGrupos = gruposUnicos.length;
+                const faltantes = totalGrupos - (cadena.productosDisponibles ?? 0);
+                const estaIncompleta = faltantes > 0;
+
+                return (
                   <td
                     key={`total-${cadena.id_comercio}-${cadena.id_bandera}`}
-                    className="px-1 py-3 text-center font-black text-slate-900 md:px-4"
+                    className="px-1 py-3 text-center md:px-4"
                   >
-                    <span className="text-xs md:text-lg">
-                      {/* Con promociones activas, este es el total sin descuento */}
-                      ${formatearPrecio(cadena.totalSinPromo ?? cadena.total)}
-                    </span>
+                    <div className="flex flex-col items-center justify-center">
+                      <span className={`text-xs md:text-lg font-black ${estaIncompleta ? 'text-amber-700' : 'text-slate-900'}`}>
+                        ${formatearPrecio(cadena.totalSinPromo ?? cadena.total)}
+                      </span>
+
+                      {estaIncompleta ? (
+                        <span className="mt-0.5 inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 md:text-[10px]" title={`Este total no incluye ${faltantes} producto(s) no disponible(s)`}>
+                          ⚠️ Total parcial (Faltan {faltantes})
+                        </span>
+                      ) : (
+                        <span className="text-[9px] font-semibold text-emerald-600 md:text-[10px]">
+                          ✓ Lista completa
+                        </span>
+                      )}
+                    </div>
                   </td>
-                ))}
-              </tr>
+                );
+              })}
+            </tr>
 
               {hayPromos && (
                 <tr className="bg-emerald-50">
@@ -244,7 +262,7 @@ export const TablaDetalleProductos = ({ cadenas }: Props) => {
             </tbody>
           </table>
           <p className="text-[10px] md:text-[11px] font-medium leading-snug text-slate-600 p-4 md:px-6">
-            * Lalista no proporciona información sobre la disponibilidad de productos en tiempo real. Los precios y la disponibilidad pueden variar según la sucursal y el momento de la compra.
+            * LALIsta no proporciona información sobre la disponibilidad de productos en tiempo real. Los precios y la disponibilidad pueden variar según la sucursal y el momento de la compra.
           </p>
         </div>
       )}

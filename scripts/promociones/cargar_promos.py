@@ -346,7 +346,35 @@ def traer_valtech(nombre, cadena):
         campos = {f["key"]: f["value"] for f in doc["fields"]}
         filas.extend(traducir_valtech(nombre, cadena, campos))
     return filas
-
+    
+def traer_changomas():
+    ahora = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    url = "https://www.masonline.com.ar/_v/private/gdn-services/content/banks-promotions"
+    params = {
+        "_fields": (
+            "express_ecommerce_all,id,title,sub_title,discount_percentage,"
+            "discounts_amount_installments,discounts_text_installments,"
+            "discount_text_info,img,img_card,order,active_from,active_to,"
+            "active,validText,hyper,market,ecommerce,express,maxi,legal,"
+            "valid,monday,tuesday,wednesday,thursday,friday,saturday,sunday,"
+            "idBank,idCard,isMasClub"
+        ),
+        "_from": "0",
+        "_to": "999",
+        "_where": f"active=true AND ((active_from < {ahora}) AND (active_to > {ahora}))",
+        "_sort": "order ASC"
+    }
+    
+    respuesta = requests.get(url, params=params, headers=HEADERS, timeout=30)
+    respuesta.raise_for_status()
+    documentos = respuesta.json()
+    
+    filas = []
+    for doc in documentos:
+        # El endpoint REST ya devuelve los campos como un diccionario directo, 
+        # no como una lista de {"key": ..., "value": ...} como GraphQL.
+        filas.extend(traducir_valtech("changomas", "Changomas", doc))
+    return filas
 
 # ---------------------------------------------------------------------------
 # Cencosud: Jumbo, Disco y Vea (una sola API para las tres)
@@ -744,7 +772,7 @@ def normalizar_entidad(nombre, condiciones=""):
 FUENTES = [
     ("Coto", "api_coto", traer_coto, False),
     ("Carrefour", "api_carrefour", lambda: traer_valtech("carrefour", "Carrefour"), False),
-    ("Changomas", "api_changomas", lambda: traer_valtech("changomas", "Changomas"), False),
+    ("Changomas", "api_changomas", traer_changomas, False),
     ("Jumbo, Disco y Vea", "api_cencosud", traer_cencosud, False),
     # La Anónima bloquea a GitHub (error 403) y no tiene API: es opcional
     ("La Anónima", "html_anonima", traer_anonima, True),

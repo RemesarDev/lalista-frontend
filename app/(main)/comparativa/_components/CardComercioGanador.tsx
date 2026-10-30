@@ -1,16 +1,17 @@
 'use client';
 
 import { formatearDistancia, formatearNombre, formatearPrecio } from '@/app/_lib/utils/formatters';
-import { type SucursalCarritoComparada } from '../_lib/Funciones-comparacion';
-import { CrownIcon, MapPinIcon } from '@phosphor-icons/react/dist/ssr';
+import { type SucursalCarritoComparada, type CriterioComparacion } from '../_lib/Funciones-comparacion';
+import { CrownIcon, MapPinIcon, TagIcon, StarIcon } from '@phosphor-icons/react/dist/ssr';
 import { useRouter } from 'next/navigation';
 import { verUbicacionSucursal } from '@/app/_lib/utils/navegacionMapa';
 
 interface Props {
   sucursal: SucursalCarritoComparada;
+  criterio?: CriterioComparacion; // <-- Recibimos el criterio actual
 }
 
-export const CardComercioGanador = ({ sucursal }: Props) => {
+export const CardComercioGanador = ({ sucursal, criterio = 'mas_barata' }: Props) => {
   const router = useRouter();
   const distanciaTexto = formatearDistancia(sucursal.distancia);
 
@@ -23,6 +24,31 @@ export const CardComercioGanador = ({ sucursal }: Props) => {
     });
   };
 
+  // Textos y subtítulos dinámicos según el criterio seleccionado
+  const getConfiguracionCriterio = () => {
+    switch (criterio) {
+      case 'mas_cercana':
+        return {
+          subtitulo: 'Sucursal más cercana',
+          iconoBadge: MapPinIcon,
+        };
+      case 'producto_preferido':
+        return {
+          subtitulo: 'Según tu producto preferido',
+          iconoBadge: StarIcon,
+        };
+      case 'mas_barata':
+      default:
+        return {
+          subtitulo: 'Mejor precio total',
+          iconoBadge: TagIcon,
+        };
+    }
+  };
+
+  const config = getConfiguracionCriterio();
+  const IconoBadge = config.iconoBadge;
+
   return (
     <div className="rounded-2xl border border-primary-200 bg-white p-3 shadow-sm ring-1 ring-primary-50">
       <div className="mb-2 flex items-start gap-2">
@@ -33,8 +59,9 @@ export const CardComercioGanador = ({ sucursal }: Props) => {
           <h2 className="truncate text-base md:text-[2rem] font-black leading-tight text-slate-900">
             {sucursal.cadena}
           </h2>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-primary-500">
-            Mejor precio total
+          <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-primary-500">
+            <IconoBadge weight="fill" size={12} />
+            {config.subtitulo}
           </p>
         </div>
       </div>

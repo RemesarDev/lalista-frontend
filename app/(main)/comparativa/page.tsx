@@ -204,7 +204,9 @@ export default function ComparativaPage() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] lg:items-start">
           <section className="flex flex-col gap-4" aria-label="Comercio ganador y alternativas">
-            <CardComercioGanador sucursal={ganador} />
+            <CardComercioGanador 
+              sucursal={ganador}
+              criterio={criterio} />
             {detallePromo(ganador)}
             {alternativa1 && <CardComercioAlternativo sucursal={alternativa1} posicion={2} />}
             {alternativa1 && detallePromo(alternativa1)}

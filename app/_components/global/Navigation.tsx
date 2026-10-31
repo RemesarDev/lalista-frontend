@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ListIcon, MagnifyingGlassIcon, ScalesIcon, ShoppingCartIcon } from '@phosphor-icons/react/dist/ssr';
+import { ListIcon, MagnifyingGlassIcon, ScalesIcon } from '@phosphor-icons/react/dist/ssr';
+import { LaliIcon } from '@/app/_components/global/LaliIcon';
 import { useListaStore } from '@/app/_store/store';
 
 const CLAVE_VISTO = 'lalista-comparar-visto';
@@ -112,7 +113,9 @@ export default function Navigation() {
           href="/mi-lista"
           className={`flex flex-col items-center gap-0.5 md:w-16 transition relative ${isActive('/mi-lista') ? 'text-primary-400' : 'text-slate-400 hover:text-primary-500'}`}
         >
-          <ShoppingCartIcon className="w-6 h-6" weight={isActive('/mi-lista') ? 'fill' : 'light'} />
+          {/* Lali, la mascota: en linea (gris, como los demas) cuando no es la
+              seccion actual, y a color cuando si, como el relleno de los otros. */}
+          <LaliIcon className="w-6 h-6" variante={isActive('/mi-lista') ? 'color' : 'linea'} />
           <span className="text-[10px] font-semibold font-sans">Mi Lista</span>
           {totalEnLista > 0 && (
             <span

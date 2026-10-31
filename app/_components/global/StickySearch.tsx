@@ -4,7 +4,7 @@ import { MenuCategorias } from './MenuCategorias';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { DesktopActionButton } from './DesktopActionButton';
-import { ShoppingCartIcon } from '@phosphor-icons/react';
+import { LaliIcon } from '@/app/_components/global/LaliIcon';
 import { analytics } from '@/app/_lib/services/analyticsService';
 import SearchHints from './avisos/SearchHintsProps';
 import { useFiltrosDiferidos } from '@/app/(main)/buscar/_hooks/useFiltrosDiferidos';
@@ -137,7 +137,7 @@ export default function StickySearch({ children }: { children?: ReactNode }) {
           <DesktopActionButton
             href="/mi-lista"
             label="Ver mi lista"
-            icon={<ShoppingCartIcon weight="bold" />}
+            icon={<LaliIcon variante="linea" />}
             color="lila"
             variant="solid"
             className="hidden w-full md:inline-flex md:w-auto"

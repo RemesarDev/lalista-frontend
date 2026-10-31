@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState, useRef } from 'react';
 import {
   MagnifyingGlassIcon,
   ScalesIcon,
-  ShoppingCartIcon,
+  TrashIcon,
   FloppyDiskIcon,
   CircleNotchIcon,
   XCircleIcon,
@@ -16,6 +16,7 @@ import {
   UsersIcon
 } from '@phosphor-icons/react/dist/ssr';
 import Link from 'next/link';
+import { LaliIcon } from '@/app/_components/global/LaliIcon';
 import { DesktopActionButton } from '@/app/_components/global/DesktopActionButton';
 import { useListaStore } from '@/app/_store/store';
 import BaseContainer from '@/app/_components/global/BaseContainer';
@@ -61,7 +62,7 @@ function ListaProductos({ simplificado }: { simplificado: boolean }) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-10 text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-50 text-slate-400">
-          <ShoppingCartIcon size={22} weight="light" />
+          <LaliIcon className="h-7 w-7" />
         </div>
         <h3 className="mt-4 text-sm font-bold text-slate-900">Tu lista está vacía</h3>
         <p className="mt-1 mb-5 text-xs text-slate-400">Buscá productos y agregalos para empezar a ahorrar.</p>
@@ -415,7 +416,7 @@ export default function MiListaPage() {
             <DesktopActionButton
               onClick={handleLimpiarLista}
               label="Vaciar lista"
-              icon={<ShoppingCartIcon weight="bold" />}
+              icon={<TrashIcon weight="bold" />}
               color="rojo"
               variant="outline"
               disabled={isListaVacia}

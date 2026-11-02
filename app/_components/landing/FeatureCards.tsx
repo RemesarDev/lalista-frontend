@@ -1,5 +1,12 @@
 import Link from 'next/link';
-import { MagnifyingGlassIcon, ShoppingCartIcon, ScalesIcon, ChartLineUpIcon, PercentIcon } from '@phosphor-icons/react/dist/ssr';
+import { MagnifyingGlassIcon, ScalesIcon, ChartLineUpIcon, PercentIcon } from '@phosphor-icons/react/dist/ssr';
+import { LaliIcon } from '@/app/_components/global/LaliIcon';
+
+// Las tarjetas dibujan cada icono como <Icon size weight />: Lali recibe lo
+// mismo y usa solo el tamano.
+const IconoLali = ({ size }: { size?: number; weight?: string }) => (
+  <LaliIcon width={size} height={size} />
+);
 
 export default function FeatureCards() {
   const steps = [
@@ -10,7 +17,7 @@ export default function FeatureCards() {
       href: "/buscar",
     },
     {
-      Icon: ShoppingCartIcon,
+      Icon: IconoLali,
       title: "2. Listá",
       desc: "Administrá tu lista de supermercado diariamente.",
       href: "/mi-lista",

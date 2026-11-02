@@ -5,10 +5,10 @@ import {
   ArrowsClockwiseIcon,
   MagnifyingGlassIcon,
   PlusIcon,
-  ShoppingCartIcon,
   XIcon,
 } from '@phosphor-icons/react/dist/ssr';
 import BaseContainer from '@/app/_components/global/BaseContainer';
+import { LaliIcon } from '@/app/_components/global/LaliIcon';
 import { DesktopActionButton } from '@/app/_components/global/DesktopActionButton';
 import { FilterPill } from '@/app/_components/global/FilterPill';
 import { useListaStore } from '@/app/_store/store';
@@ -144,7 +144,7 @@ export default function CalculadoraPage() {
       {!cargado ? null : changuitos.length === 0 && lista.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-10 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-50 text-slate-400">
-            <ShoppingCartIcon size={22} weight="light" />
+            <LaliIcon className="h-7 w-7" />
           </div>
           <h3 className="mt-4 text-sm font-bold text-slate-900">Todavía no tenés productos en tu lista</h3>
           <p className="mt-1 mb-5 text-xs text-slate-400">

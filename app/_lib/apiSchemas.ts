@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { USER_LIMITS } from './constants/limites';
+import { ANALYTICS_EVENT_NAMES } from '../_types/analytics';
 
 
 // ==========================================
@@ -161,19 +162,10 @@ export const actualizarRadioDireccionSchema = z.object({
 // 6. ESQUEMAS DE Analytics
 // ==========================================
 export const analyticsEventSchema = z.object({
-  eventName: z.enum([
-    'page_view',
-    'user_signup',
-    'user_login',
-    'user_deleted',
-    'product_searched',
-    'prices_compared',
-    'lista_sharing',
-    'api_error',          
-    'rate_limit_exceeded'
-  ]),
+  eventName: z.enum(ANALYTICS_EVENT_NAMES),
   userId: z.string().nullable().optional(),
-  metadata: z.record(z.string(), z.any()).optional().default({})
+  sessionId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/).nullable().optional(),
+  metadata: z.record(z.string(), z.any()).optional().default({}),
 });
 
 // ==========================================

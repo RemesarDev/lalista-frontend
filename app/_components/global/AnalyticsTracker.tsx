@@ -74,8 +74,10 @@ export function AnalyticsTracker() {
             try {
                 const response = await originalFetch(...args);
 
-                // Si la respuesta no es OK (ej. 400, 500), lo registramos automáticamente
-                if (!response.ok) {
+                // Solo registramos fallas reales del servidor (5xx) y el rate limit (429).
+                // Los 4xx esperados (401 sin sesion, 404, validaciones) son ruido y
+                // llenarian la tabla de analiticas (limite de 500 MB del plan gratuito).
+                if (!response.ok && (response.status >= 500 || response.status === 429)) {
                     analytics.errorOccurred(
                         'HTTP_ERROR',
                         `Error ${response.status} (${response.statusText}) en ${url}`,

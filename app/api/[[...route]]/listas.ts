@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { supabase } from '@/app/_lib/supabase';
 import { errorInterno } from '@/app/api/_middlewares/errorInterno';
+import { registrarOperacion } from '@/app/api/_middlewares/registrarOperacion';
 import { requireAuth, type EntornoAutenticado } from '@/app/api/_middlewares/requireAuth';
 import { checkUserLimit } from '@/app/api/_middlewares/checkLimits'; 
 import {
@@ -86,6 +87,7 @@ export const listasRouter = new Hono<EntornoAutenticado>()
 
     if (error) return errorInterno(c, error);
 
+    await registrarOperacion(c, 'create', 'lista', { cantidad_items: items.length });
     return c.json({ id: data }, 201);
   })
 
@@ -106,6 +108,7 @@ export const listasRouter = new Hono<EntornoAutenticado>()
     if (error) return errorInterno(c, error);
     if (!data) return c.json({ error: 'No autorizado o lista no encontrada' }, 403);
 
+    await registrarOperacion(c, 'update', 'lista', { cantidad_items: items.length });
     return c.json({ success: true }, 200);
   })
 
@@ -123,6 +126,7 @@ export const listasRouter = new Hono<EntornoAutenticado>()
     if (error) return errorInterno(c, error);
     if (data === 'not_found') return c.json({ error: 'Lista no encontrada' }, 404);
 
+    await registrarOperacion(c, 'delete', 'lista', { resultado: data });
     return c.json({ result: data }, 200);
   })
 
@@ -150,6 +154,7 @@ export const listasRouter = new Hono<EntornoAutenticado>()
     if (data === 'not_owner') return c.json({ error: 'Solo el dueño puede compartir la lista' }, 403);
     if (data === 'same_user') return c.json({ error: 'No podés compartir la lista con vos mismo' }, 400);
 
+    await registrarOperacion(c, 'create', 'miembro_lista', { rol });
     return c.json({ success: true }, 200);
   })
 
@@ -199,6 +204,7 @@ export const listasRouter = new Hono<EntornoAutenticado>()
     if (data === 'invalid_role') return c.json({ error: 'Rol inválido' }, 400);
     if (data === 'not_found') return c.json({ error: 'Miembro no encontrado' }, 404);
 
+    await registrarOperacion(c, 'update', 'miembro_lista', { rol });
     return c.json({ success: true }, 200);
   })
 
@@ -216,5 +222,6 @@ export const listasRouter = new Hono<EntornoAutenticado>()
     if (data === 'not_owner') return c.json({ error: 'Solo el dueño puede eliminar miembros' }, 403);
     if (data === 'not_found') return c.json({ error: 'Miembro no encontrado' }, 404);
 
+    await registrarOperacion(c, 'delete', 'miembro_lista');
     return c.json({ success: true }, 200);
   });

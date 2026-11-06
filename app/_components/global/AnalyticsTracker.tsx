@@ -6,6 +6,29 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { analytics } from '@/app/_lib/services/analyticsService';
 import { useListaStore } from '@/app/_store/store';
 import { limpiarRutaParaAnalitica } from '@/app/_lib/utils/redactarSecretos';
+import { getSessionId } from '@/app/_lib/utils/clientAnalytics';
+
+// Agrega el header x-session-id a los pedidos a nuestra propia API, para que el
+// servidor asocie las operaciones a la visita (ver registrarOperacion). A otros
+// dominios no se manda: no les corresponde y un header propio dispararia CORS.
+function conSessionId(args: Parameters<typeof fetch>): Parameters<typeof fetch> {
+    const [input, init] = args;
+    try {
+        const destino = new URL(
+            input instanceof Request ? input.url : input.toString(),
+            window.location.origin,
+        );
+        if (destino.origin !== window.location.origin || !destino.pathname.startsWith('/api/')) {
+            return args;
+        }
+
+        const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+        headers.set('x-session-id', getSessionId());
+        return [input, { ...init, headers }];
+    } catch {
+        return args;
+    }
+}
 
 export function AnalyticsTracker() {
     const pathname = usePathname();
@@ -45,6 +68,8 @@ export function AnalyticsTracker() {
             if (url.includes('/api/analytics')) {
                 return originalFetch(...args);
             }
+
+            args = conSessionId(args);
 
             try {
                 const response = await originalFetch(...args);

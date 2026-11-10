@@ -2,7 +2,7 @@
 import { Hono, Context, Next } from 'hono';
 import { auth } from '@/app/_lib/auth';
 import { zValidator } from '@hono/zod-validator';
-import { adminBreakdownQuerySchema, adminExitPagesQuerySchema, adminMetricsQuerySchema, adminRangeQuerySchema } from '@/app/_lib/apiSchemas';
+import { adminBreakdownQuerySchema, adminExitPagesQuerySchema, adminMetricsQuerySchema, adminRangeQuerySchema, adminRankingCategoriasQuerySchema } from '@/app/_lib/apiSchemas';
 import { supabase, supabaseAnalytics } from '@/app/_lib/supabase';
 import { evaluarAccesoAdmin } from '@/app/_lib/auth-hardening';
 
@@ -559,5 +559,69 @@ export const adminRouter = new Hono()
         } catch (err) {
             console.error('[ADMIN EXIT PAGES EXCEPTION]', err);
             return c.json({ success: false, error: 'Error interno al procesar las páginas de salida' }, 500);
+        }
+    })
+    .get('/admin/metrics/ranking-categorias', zValidator('query', adminRankingCategoriasQuerySchema), async (c) => {
+        try {
+            const q = c.req.valid('query');
+
+            // 1. Top amplio de EANs comparados, con los filtros de locación (Base 2)
+            const { data: top, error: rpcError } = await supabaseAnalytics.rpc('get_top_compared_eans', {
+                ...rangoRpc(q),
+                p_province: q.province || null,
+                p_city: q.city || null,
+                p_day_of_week: q.dayOfWeek !== undefined ? Number(q.dayOfWeek) : null,
+                p_limit: 1000,
+            });
+
+            if (rpcError) {
+                console.error('[RANKING CATEGORIAS RPC ERROR]', rpcError);
+                return c.json({ success: false, error: 'Error al obtener las comparaciones' }, 500);
+            }
+            if (!top || top.length === 0) {
+                return c.json({ success: true, nivel: q.nivel, categorias: [] });
+            }
+
+            // 2. Cruce con la clasificación del catálogo (Base 1)
+            const items = top.map((r: any) => ({ ean: r.ean, count: Number(r.comparison_count) }));
+            const { data: rows, error: catError } = await supabase.rpc('get_productos_por_categoria', {
+                p_items: items,
+                p_nivel: q.nivel,
+                p_top_categorias: q.limit,
+                p_top_productos: q.topProductos,
+            });
+
+            if (catError) {
+                console.error('[RANKING CATEGORIAS ERROR]', catError);
+                return c.json({ success: false, error: `Error Base 1: ${catError.message}` }, 500);
+            }
+
+            // 3. Agrupar filas (ya vienen ordenadas) en categoría -> productos
+            const categorias: any[] = [];
+            const indice = new Map<string, number>();
+            for (const r of (rows ?? []) as any[]) {
+                const key = String(r.categoria_id ?? 'sin-clasificar');
+                let i = indice.get(key);
+                if (i === undefined) {
+                    i = categorias.push({
+                        categoriaId: r.categoria_id,
+                        categoria: r.categoria,
+                        total: Number(r.total_categoria),
+                        productos: [],
+                    }) - 1;
+                    indice.set(key, i);
+                }
+                categorias[i].productos.push({
+                    ean: r.ean,
+                    productName: r.producto ?? 'Producto no encontrado en catálogo',
+                    brand: r.marca?.trim() || 'Sin marca',
+                    comparisonCount: Number(r.comparaciones),
+                });
+            }
+
+            return c.json({ success: true, nivel: q.nivel, categorias });
+        } catch (err) {
+            console.error('[ADMIN RANKING CATEGORIAS EXCEPTION]', err);
+            return c.json({ success: false, error: 'Error interno al procesar el ranking por categoría' }, 500);
         }
     });

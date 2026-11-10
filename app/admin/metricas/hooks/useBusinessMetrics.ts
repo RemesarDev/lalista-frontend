@@ -9,11 +9,17 @@ export interface TopProduct {
   brand: string;
   comparisonCount: number;
 }
+export interface CategoriaRanking {
+  categoriaId: number | null;
+  categoria: string;
+  total: number;
+  productos: TopProduct[];
+}
 
 export function useBusinessMetrics(filters: { startDate?: string; endDate?: string; region?: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
+  const [topCategories, setTopCategories] = useState<CategoriaRanking[]>([]);
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
   const [searchedTerms, setSearchedTerms] = useState<{ term: string; count: number; failed: boolean }[]>([]);
   const [comparisonsByDay, setComparisonsByDay] = useState<{ day: string; count: number }[]>([]);
@@ -46,6 +52,7 @@ export function useBusinessMetrics(filters: { startDate?: string; endDate?: stri
   const [terms, days] = await Promise.all([
     getJson(`/api/admin/metrics/breakdown?${new URLSearchParams({ ...common, dimension: 'search_term', limit: '15' })}`),
     getJson(`/api/admin/metrics/breakdown?${new URLSearchParams({ ...common, dimension: 'weekday', limit: '7' })}`),
+    getJson(`/api/admin/metrics/ranking-categorias?${new URLSearchParams({ ...common, limit: '10', topProductos: '5' })}`),
   ]);
 
   setSearchedTerms(
@@ -80,5 +87,6 @@ export function useBusinessMetrics(filters: { startDate?: string; endDate?: stri
       searchedTerms,
       comparisonsByDay,
       refetch: fetchBusinessData,
+      topCategories,
     };
   }

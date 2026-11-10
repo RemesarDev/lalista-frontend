@@ -37,7 +37,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
 
     const navItems = [
-        { label: 'Métricas', href: '/admin/metrics', icon: ChartLine },
+        { label: 'Métricas', href: '/admin/metricas', icon: ChartLine },
         { label: 'Backups', href: '/admin/backup', icon: Database },
         { label: 'Mensajes', href: '/admin/mensajes', icon: Envelope },
     ];

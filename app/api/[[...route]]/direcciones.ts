@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { supabase } from '@/app/_lib/supabase';
 import { errorInterno } from '@/app/api/_middlewares/errorInterno';
+import { registrarOperacion } from '@/app/api/_middlewares/registrarOperacion';
 import { requireAuth, type EntornoAutenticado } from '@/app/api/_middlewares/requireAuth';
 import { checkUserLimit } from '@/app/api/_middlewares/checkLimits'; 
 import {
@@ -47,6 +48,7 @@ export const direccionesRouter = new Hono<EntornoAutenticado>()
 
     if (error) return errorInterno(c, error);
     
+    await registrarOperacion(c, 'create', 'direccion');
     return c.json({ direccion: data }, 201);
   })
 
@@ -61,6 +63,7 @@ export const direccionesRouter = new Hono<EntornoAutenticado>()
 
     if (error) return errorInterno(c, error);
 
+    await registrarOperacion(c, 'update', 'direccion', { cambio: 'activa' });
     return c.json({ direccion: data }, 200);
   })
 
@@ -78,6 +81,7 @@ export const direccionesRouter = new Hono<EntornoAutenticado>()
 
     if (error) return errorInterno(c, error);
 
+    await registrarOperacion(c, 'update', 'direccion', { cambio: 'radio' });
     return c.json({ direccion: data }, 200);
   })
 
@@ -92,5 +96,6 @@ export const direccionesRouter = new Hono<EntornoAutenticado>()
 
     if (error) return errorInterno(c, error);
 
+    await registrarOperacion(c, 'delete', 'direccion');
     return c.json({ success: true }, 200);
   });

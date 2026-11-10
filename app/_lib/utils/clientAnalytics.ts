@@ -1,8 +1,8 @@
-import { AnalyticsEventName } from '@/app/_types/analytics';
+import { ClientAnalyticsEventName } from '@/app/_types/analytics';
 import { client } from '../hono-client';
 
 interface TrackClientEventParams {
-  eventName: AnalyticsEventName;
+  eventName: ClientAnalyticsEventName;
   userId?: string | null;
   metadata?: Record<string, any>;
 }

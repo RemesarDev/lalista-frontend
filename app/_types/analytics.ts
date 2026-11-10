@@ -14,3 +14,9 @@ export const ANALYTICS_EVENT_NAMES = [
 ] as const;
 
 export type AnalyticsEventName = (typeof ANALYTICS_EVENT_NAMES)[number];
+
+// Eventos que genera solo el servidor (registrarOperacion). El endpoint publico
+// /api/analytics no los acepta, asi nadie puede inventarlos desde el navegador.
+export const SERVER_ONLY_EVENT_NAMES = ['operation'] as const;
+export type ServerOnlyEventName = (typeof SERVER_ONLY_EVENT_NAMES)[number];
+export type ClientAnalyticsEventName = Exclude<AnalyticsEventName, ServerOnlyEventName>;

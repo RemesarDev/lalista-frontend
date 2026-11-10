@@ -2,7 +2,7 @@
 import { Hono, Context, Next } from 'hono';
 import { auth } from '@/app/_lib/auth';
 import { zValidator } from '@hono/zod-validator';
-import { adminMetricsQuerySchema } from '@/app/_lib/apiSchemas';
+import { adminBreakdownQuerySchema, adminExitPagesQuerySchema, adminMetricsQuerySchema, adminRangeQuerySchema, adminRankingCategoriasQuerySchema } from '@/app/_lib/apiSchemas';
 import { supabase, supabaseAnalytics } from '@/app/_lib/supabase';
 import { evaluarAccesoAdmin } from '@/app/_lib/auth-hardening';
 
@@ -45,7 +45,13 @@ function limiteAcotado(valor: string | undefined): number {
     if (!Number.isFinite(n) || n < 1) return 15;
     return Math.min(n, 100);
 }
-
+function rangoRpc(q: { startDate?: string; endDate?: string; region?: string }) {
+    return {
+        p_start_date: q.startDate ? `${q.startDate}T00:00:00Z` : null,
+        p_end_date: q.endDate ? `${q.endDate}T23:59:59Z` : null,
+        p_region: q.region || null,
+    };
+}
 // 2. Definición del Router de Admin
 export const adminRouter = new Hono()
     .use('/admin/*', adminGuard)
@@ -506,4 +512,116 @@ export const adminRouter = new Hono()
                 return c.json({ success: false, error: 'Error interno al generar enlace de descarga' }, 500);
             }
         }
-    );
+    )
+        .get('/admin/metrics/overview', zValidator('query', adminRangeQuerySchema), async (c) => {
+        try {
+            const { data, error } = await supabaseAnalytics.rpc('get_analytics_overview', rangoRpc(c.req.valid('query')));
+            if (error) {
+                console.error('[ADMIN OVERVIEW RPC ERROR]', error);
+                return c.json({ success: false, error: 'Error al obtener el resumen de métricas' }, 500);
+            }
+            return c.json({ success: true, overview: data?.[0] ?? null });
+        } catch (err) {
+            console.error('[ADMIN OVERVIEW EXCEPTION]', err);
+            return c.json({ success: false, error: 'Error interno al procesar el resumen' }, 500);
+        }
+    })
+    .get('/admin/metrics/breakdown', zValidator('query', adminBreakdownQuerySchema), async (c) => {
+        try {
+            const { dimension, limit, ...rango } = c.req.valid('query');
+            const { data, error } = await supabaseAnalytics.rpc('get_analytics_breakdown', {
+                p_dimension: dimension,
+                p_limit: limit,
+                ...rangoRpc(rango),
+            });
+            if (error) {
+                console.error('[ADMIN BREAKDOWN RPC ERROR]', error);
+                return c.json({ success: false, error: 'Error al obtener el desglose de métricas' }, 500);
+            }
+            return c.json({ success: true, breakdown: data ?? [] });
+        } catch (err) {
+            console.error('[ADMIN BREAKDOWN EXCEPTION]', err);
+            return c.json({ success: false, error: 'Error interno al procesar el desglose' }, 500);
+        }
+    })
+    .get('/admin/metrics/exit-pages', zValidator('query', adminExitPagesQuerySchema), async (c) => {
+        try {
+            const { limit, ...rango } = c.req.valid('query');
+            const { data, error } = await supabaseAnalytics.rpc('get_analytics_exit_pages', {
+                p_limit: limit,
+                ...rangoRpc(rango),
+            });
+            if (error) {
+                console.error('[ADMIN EXIT PAGES RPC ERROR]', error);
+                return c.json({ success: false, error: 'Error al obtener las páginas de salida' }, 500);
+            }
+            return c.json({ success: true, exitPages: data ?? [] });
+        } catch (err) {
+            console.error('[ADMIN EXIT PAGES EXCEPTION]', err);
+            return c.json({ success: false, error: 'Error interno al procesar las páginas de salida' }, 500);
+        }
+    })
+    .get('/admin/metrics/ranking-categorias', zValidator('query', adminRankingCategoriasQuerySchema), async (c) => {
+        try {
+            const q = c.req.valid('query');
+
+            // 1. Top amplio de EANs comparados, con los filtros de locación (Base 2)
+            const { data: top, error: rpcError } = await supabaseAnalytics.rpc('get_top_compared_eans', {
+                ...rangoRpc(q),
+                p_province: q.province || null,
+                p_city: q.city || null,
+                p_day_of_week: q.dayOfWeek !== undefined ? Number(q.dayOfWeek) : null,
+                p_limit: 1000,
+            });
+
+            if (rpcError) {
+                console.error('[RANKING CATEGORIAS RPC ERROR]', rpcError);
+                return c.json({ success: false, error: 'Error al obtener las comparaciones' }, 500);
+            }
+            if (!top || top.length === 0) {
+                return c.json({ success: true, nivel: q.nivel, categorias: [] });
+            }
+
+            // 2. Cruce con la clasificación del catálogo (Base 1)
+            const items = top.map((r: any) => ({ ean: r.ean, count: Number(r.comparison_count) }));
+            const { data: rows, error: catError } = await supabase.rpc('get_productos_por_categoria', {
+                p_items: items,
+                p_nivel: q.nivel,
+                p_top_categorias: q.limit,
+                p_top_productos: q.topProductos,
+            });
+
+            if (catError) {
+                console.error('[RANKING CATEGORIAS ERROR]', catError);
+                return c.json({ success: false, error: `Error Base 1: ${catError.message}` }, 500);
+            }
+
+            // 3. Agrupar filas (ya vienen ordenadas) en categoría -> productos
+            const categorias: any[] = [];
+            const indice = new Map<string, number>();
+            for (const r of (rows ?? []) as any[]) {
+                const key = String(r.categoria_id ?? 'sin-clasificar');
+                let i = indice.get(key);
+                if (i === undefined) {
+                    i = categorias.push({
+                        categoriaId: r.categoria_id,
+                        categoria: r.categoria,
+                        total: Number(r.total_categoria),
+                        productos: [],
+                    }) - 1;
+                    indice.set(key, i);
+                }
+                categorias[i].productos.push({
+                    ean: r.ean,
+                    productName: r.producto ?? 'Producto no encontrado en catálogo',
+                    brand: r.marca?.trim() || 'Sin marca',
+                    comparisonCount: Number(r.comparaciones),
+                });
+            }
+
+            return c.json({ success: true, nivel: q.nivel, categorias });
+        } catch (err) {
+            console.error('[ADMIN RANKING CATEGORIAS EXCEPTION]', err);
+            return c.json({ success: false, error: 'Error interno al procesar el ranking por categoría' }, 500);
+        }
+    });

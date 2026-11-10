@@ -179,9 +179,21 @@ export const adminMetricsQuerySchema = z.object({
     startDate: z.string().optional(), 
     endDate: z.string().optional(),
     page: z.coerce.number().int().min(1).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(20),
+    limit: z.coerce.number().int().min(1).max(500).default(20),
 });
-
+const fechaISO = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
+export const adminRangeQuerySchema = z.object({
+    startDate: fechaISO,
+    endDate: fechaISO,
+    region: z.string().max(100).optional(),
+});
+export const adminBreakdownQuerySchema = adminRangeQuerySchema.extend({
+    dimension: z.enum(['path', 'device_type', 'browser', 'os', 'hour', 'weekday', 'search_term']),
+    limit: z.coerce.number().int().min(1).max(100).default(15),
+});
+export const adminExitPagesQuerySchema = adminRangeQuerySchema.extend({
+    limit: z.coerce.number().int().min(1).max(100).default(15),
+});
 // ==========================================
 // 8. ESQUEMAS DE MENSAJES DE SOPORTE (Admin Panel)
 // ==========================================
@@ -212,7 +224,14 @@ export const historicoQuerySchema = z.object({
     .nonnegative('El offset no puede ser negativo')
     .default(0),
 });
-
+export const adminRankingCategoriasQuerySchema = adminRangeQuerySchema.extend({
+    province: z.string().max(100).optional(),
+    city: z.string().max(100).optional(),
+    dayOfWeek: z.string().regex(/^[0-6]$/).optional(),
+    nivel: z.enum(['categoria', 'padre']).default('categoria'),
+    limit: z.coerce.number().int().min(1).max(30).default(10),
+    topProductos: z.coerce.number().int().min(1).max(20).default(5),
+});
 // ==========================================
 // 10. INFERENCIA DE TIPOS PARA EL FRONTEND
 // ==========================================
@@ -232,3 +251,13 @@ export type AnalyticsEventInput = z.infer<typeof analyticsEventSchema>;
 export type AdminMetricsQuery = z.infer<typeof adminMetricsQuerySchema>;
 export type SupportMessageBody = z.infer<typeof supportMessageSchema>;
 export type HistoricoQuery = z.infer<typeof historicoQuerySchema>;
+export type PreciosPorIdsQuery = z.infer<typeof preciosPorIdsQuerySchema>;
+export type SucursalesCercanasQuery = z.infer<typeof sucursalesCercanasQuerySchema>;
+export type ActualizarRadioDireccionBody = z.infer<typeof actualizarRadioDireccionSchema>;
+export type AdminRangeQuery = z.infer<typeof adminRangeQuerySchema>;
+export type AdminBreakdownQuery = z.infer<typeof adminBreakdownQuerySchema>;
+export type AdminExitPagesQuery = z.infer<typeof adminExitPagesQuerySchema>;
+export type EtiquetasParam = z.infer<typeof etiquetasParam>;
+export type CategoriaParam = z.infer<typeof categoriaParam>;
+export type OpcionProducto = z.infer<typeof opcionProductoSchema>;
+export type AdminRankingCategoriasQuery = z.infer<typeof adminRankingCategoriasQuerySchema>;

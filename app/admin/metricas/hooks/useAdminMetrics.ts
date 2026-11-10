@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { getJson } from './getJson';
 
 export interface MetricsFiltersState {
   startDate: string;
@@ -9,21 +10,20 @@ export interface MetricsFiltersState {
   search: string;
 }
 
+type Bucket = { bucket: string; total: number | string };
+const aRecord = (rows: Bucket[]) => Object.fromEntries(rows.map((r) => [r.bucket, Number(r.total)]));
+
 export function useAdminMetrics(filters: MetricsFiltersState) {
+  const { startDate, endDate, region } = filters;
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
-  const [totalVisits, setTotalVisits] = useState(0);
-  const [uniqueSessionsCount, setUniqueSessionsCount] = useState(0);
+  const [overview, setOverview] = useState<any>(null);
   const [topUrls, setTopUrls] = useState<{ path: string; count: number }[]>([]);
   const [deviceStats, setDeviceStats] = useState<Record<string, number>>({});
   const [browserStats, setBrowserStats] = useState<Record<string, number>>({});
   const [osStats, setOsStats] = useState<Record<string, number>>({});
   const [hourlyAccess, setHourlyAccess] = useState<{ hour: number; count: number }[]>([]);
-
-  const [loginsCount, setLoginsCount] = useState(0);
-  const [avgSessionDurationSec, setAvgSessionDurationSec] = useState(0);
-  const [totalOperations, setTotalOperations] = useState(0);
   const [exitPages, setExitPages] = useState<{ path: string; count: number }[]>([]);
   const [rawEvents, setRawEvents] = useState<any[]>([]);
 
@@ -31,144 +31,73 @@ export function useAdminMetrics(filters: MetricsFiltersState) {
     setLoading(true);
     setError(null);
     try {
-      // Subimos el límite a 500 para asegurar capturar suficiente historial de page_views y logins
-      const params = new URLSearchParams({
-        limit: '500',
-        ...(filters.startDate && { startDate: filters.startDate }),
-        ...(filters.endDate && { endDate: filters.endDate }),
-        ...(filters.region && { search: filters.region, field: 'region' }),
+      const rango: Record<string, string> = {};
+      if (startDate) rango.startDate = startDate;
+      if (endDate) rango.endDate = endDate;
+      if (region) rango.region = region;
+
+      const q = (extra: Record<string, string> = {}) => new URLSearchParams({ ...rango, ...extra }).toString();
+      const breakdown = (dimension: string, limit: number) =>
+        getJson(`/api/admin/metrics/breakdown?${q({ dimension, limit: String(limit) })}`);
+
+      const eventosParams = new URLSearchParams({
+        limit: '50',
+        ...(startDate && { startDate }),
+        ...(endDate && { endDate }),
+        ...(region && { search: region, field: 'region' }),
       });
 
-      const res = await fetch(`/api/admin/metrics?${params.toString()}`);
-      const json = await res.json();
+      const [ov, urls, devices, browsers, oses, hours, exits, events] = await Promise.all([
+        getJson(`/api/admin/metrics/overview?${q()}`),
+        breakdown('path', 15),
+        breakdown('device_type', 10),
+        breakdown('browser', 10),
+        breakdown('os', 10),
+        breakdown('hour', 24),
+        getJson(`/api/admin/metrics/exit-pages?${q({ limit: '15' })}`),
+        getJson(`/api/admin/metrics?${eventosParams.toString()}`),
+      ]);
 
-      if (!json.success) {
-        throw new Error(json.error || 'Error al obtener métricas');
-      }
+      setOverview(ov.overview);
+      setTopUrls(urls.breakdown.map((r: Bucket) => ({ path: r.bucket, count: Number(r.total) })));
+      setDeviceStats(aRecord(devices.breakdown));
+      setBrowserStats(aRecord(browsers.breakdown));
+      setOsStats(aRecord(oses.breakdown));
 
-      const events: any[] = json.data || [];
-      setRawEvents(events);
+      const porHora = aRecord(hours.breakdown);
+      setHourlyAccess(Array.from({ length: 24 }, (_, h) => ({ hour: h, count: porHora[String(h).padStart(2, '0')] ?? 0 })));
 
-      // --- 1. MÉTRICAS DE ACCESO ---
-      const pageViews = events.filter((e) => e.event_name === 'page_view');
-      setTotalVisits(pageViews.length);
-
-      const urlCounts: Record<string, number> = {};
-      pageViews.forEach((e) => {
-        const path = e.metadata?.path || '/';
-        urlCounts[path] = (urlCounts[path] || 0) + 1;
-      });
-      const sortedUrls = Object.entries(urlCounts)
-        .map(([path, count]) => ({ path, count }))
-        .sort((a, b) => b.count - a.count);
-      setTopUrls(sortedUrls);
-
-      const devices: Record<string, number> = {};
-      const browsers: Record<string, number> = {};
-      const oses: Record<string, number> = {};
-
-      events.forEach((e) => {
-        if (e.device_type) devices[e.device_type] = (devices[e.device_type] || 0) + 1;
-        if (e.browser) browsers[e.browser] = (browsers[e.browser] || 0) + 1;
-        if (e.os) oses[e.os] = (oses[e.os] || 0) + 1;
-      });
-
-      setDeviceStats(devices);
-      setBrowserStats(browsers);
-      setOsStats(oses);
-
-      // Horario de acceso (0-23)
-      const hoursMap: Record<number, number> = {};
-      for (let i = 0; i < 24; i++) {
-        hoursMap[i] = 0;
-      }
-
-      events.forEach((e) => {
-        const date = new Date(e.created_at);
-        if (!isNaN(date.getTime())) {
-          const hour = date.getHours();
-          hoursMap[hour] = (hoursMap[hour] || 0) + 1;
-        }
-      });
-
-      setHourlyAccess(Object.entries(hoursMap).map(([hour, count]) => ({ hour: Number(hour), count })));
-
-      // --- 2. MÉTRICAS DE ACTIVIDAD ---
-      const logins = events.filter((e) => e.event_name === 'user_login');
-      setLoginsCount(logins.length);
-
-      const ops = events.filter((e) =>
-        ['product_searched', 'prices_compared', 'lista_sharing'].includes(e.event_name)
-      );
-      setTotalOperations(ops.length);
-
-      const sessionMap: Record<string, { first: Date; last: Date; lastPath: string }> = {};
-
-      events.forEach((e) => {
-        if (!e.session_id) return;
-        const time = new Date(e.created_at);
-        if (isNaN(time.getTime())) return;
-        
-        const path = e.metadata?.path || e.event_name;
-
-        if (!sessionMap[e.session_id]) {
-          sessionMap[e.session_id] = { first: time, last: time, lastPath: path };
-        } else {
-          if (time < sessionMap[e.session_id].first) sessionMap[e.session_id].first = time;
-          if (time > sessionMap[e.session_id].last) {
-            sessionMap[e.session_id].last = time;
-            sessionMap[e.session_id].lastPath = path;
-          }
-        }
-      });
-
-      const sessionKeys = Object.keys(sessionMap);
-      setUniqueSessionsCount(sessionKeys.length);
-
-      if (sessionKeys.length > 0) {
-        const totalDuration = sessionKeys.reduce((acc, sid) => {
-          const diffSec = (sessionMap[sid].last.getTime() - sessionMap[sid].first.getTime()) / 1000;
-          return acc + Math.max(0, diffSec);
-        }, 0);
-        setAvgSessionDurationSec(Math.round(totalDuration / sessionKeys.length));
-      } else {
-        setAvgSessionDurationSec(0);
-      }
-
-      const exitCounts: Record<string, number> = {};
-      sessionKeys.forEach((sid) => {
-        const exit = sessionMap[sid].lastPath;
-        exitCounts[exit] = (exitCounts[exit] || 0) + 1;
-      });
-      const sortedExits = Object.entries(exitCounts)
-        .map(([path, count]) => ({ path, count }))
-        .sort((a, b) => b.count - a.count);
-      setExitPages(sortedExits);
-
+      setExitPages(exits.exitPages.map((r: any) => ({ path: r.path, count: Number(r.exits) })));
+      setRawEvents(events.data || []);
     } catch (err: any) {
       setError(err.message || 'Falla al procesar las métricas de acceso');
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [startDate, endDate, region]);
 
   useEffect(() => {
     fetchMetrics();
   }, [fetchMetrics]);
 
+  const o = overview ?? {};
   return {
     loading,
     error,
-    totalVisits,
-    uniqueSessionsCount,
+    totalVisits: Number(o.visits ?? 0),            // visita = sesión
+    uniqueSessionsCount: Number(o.visits ?? 0),
+    totalPageViews: Number(o.page_views ?? 0),
     topUrls,
     deviceStats,
     browserStats,
     osStats,
     hourlyAccess,
-    loginsCount,
-    avgSessionDurationSec,
-    totalOperations,
+    loginsCount: Number(o.logins ?? 0),
+    avgSessionDurationSec: Number(o.avg_session_seconds ?? 0),
+    totalOperations: Number(o.operations ?? 0),
+    recordsCreated: Number(o.records_created ?? 0),
+    recordsUpdated: Number(o.records_updated ?? 0),
+    recordsDeleted: Number(o.records_deleted ?? 0),
     exitPages,
     rawEvents,
     refetch: fetchMetrics,

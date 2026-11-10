@@ -13,7 +13,6 @@ export function useAdminMetrics(filters: MetricsFiltersState) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
-  // Métricas agregadas de Acceso y Actividad
   const [totalVisits, setTotalVisits] = useState(0);
   const [uniqueSessionsCount, setUniqueSessionsCount] = useState(0);
   const [topUrls, setTopUrls] = useState<{ path: string; count: number }[]>([]);
@@ -32,8 +31,9 @@ export function useAdminMetrics(filters: MetricsFiltersState) {
     setLoading(true);
     setError(null);
     try {
+      // Subimos el límite a 500 para asegurar capturar suficiente historial de page_views y logins
       const params = new URLSearchParams({
-        limit: '100',
+        limit: '500',
         ...(filters.startDate && { startDate: filters.startDate }),
         ...(filters.endDate && { endDate: filters.endDate }),
         ...(filters.region && { search: filters.region, field: 'region' }),
@@ -53,7 +53,6 @@ export function useAdminMetrics(filters: MetricsFiltersState) {
       const pageViews = events.filter((e) => e.event_name === 'page_view');
       setTotalVisits(pageViews.length);
 
-      // URLs más visitadas
       const urlCounts: Record<string, number> = {};
       pageViews.forEach((e) => {
         const path = e.metadata?.path || '/';
@@ -64,7 +63,6 @@ export function useAdminMetrics(filters: MetricsFiltersState) {
         .sort((a, b) => b.count - a.count);
       setTopUrls(sortedUrls);
 
-      // Dispositivos, Navegadores y Sistemas Operativos
       const devices: Record<string, number> = {};
       const browsers: Record<string, number> = {};
       const oses: Record<string, number> = {};
@@ -79,7 +77,7 @@ export function useAdminMetrics(filters: MetricsFiltersState) {
       setBrowserStats(browsers);
       setOsStats(oses);
 
-    // Horario de acceso (Agrupado por hora 0-23)
+      // Horario de acceso (0-23)
       const hoursMap: Record<number, number> = {};
       for (let i = 0; i < 24; i++) {
         hoursMap[i] = 0;
@@ -87,8 +85,10 @@ export function useAdminMetrics(filters: MetricsFiltersState) {
 
       events.forEach((e) => {
         const date = new Date(e.created_at);
-        const hour = date.getHours(); // Convertido a hora local
-        hoursMap[hour] = (hoursMap[hour] || 0) + 1;
+        if (!isNaN(date.getTime())) {
+          const hour = date.getHours();
+          hoursMap[hour] = (hoursMap[hour] || 0) + 1;
+        }
       });
 
       setHourlyAccess(Object.entries(hoursMap).map(([hour, count]) => ({ hour: Number(hour), count })));
@@ -97,18 +97,18 @@ export function useAdminMetrics(filters: MetricsFiltersState) {
       const logins = events.filter((e) => e.event_name === 'user_login');
       setLoginsCount(logins.length);
 
-      // Total de operaciones (búsquedas, comparaciones y gestión de listas)
       const ops = events.filter((e) =>
         ['product_searched', 'prices_compared', 'lista_sharing'].includes(e.event_name)
       );
       setTotalOperations(ops.length);
 
-      // Cálculo de Tiempo de Sesión y Puntos de Abandono por session_id
       const sessionMap: Record<string, { first: Date; last: Date; lastPath: string }> = {};
 
       events.forEach((e) => {
         if (!e.session_id) return;
         const time = new Date(e.created_at);
+        if (isNaN(time.getTime())) return;
+        
         const path = e.metadata?.path || e.event_name;
 
         if (!sessionMap[e.session_id]) {
@@ -128,14 +128,13 @@ export function useAdminMetrics(filters: MetricsFiltersState) {
       if (sessionKeys.length > 0) {
         const totalDuration = sessionKeys.reduce((acc, sid) => {
           const diffSec = (sessionMap[sid].last.getTime() - sessionMap[sid].first.getTime()) / 1000;
-          return acc + diffSec;
+          return acc + Math.max(0, diffSec);
         }, 0);
         setAvgSessionDurationSec(Math.round(totalDuration / sessionKeys.length));
       } else {
         setAvgSessionDurationSec(0);
       }
 
-      // Puntos de Abandono (Última vista registrada de cada sesión)
       const exitCounts: Record<string, number> = {};
       sessionKeys.forEach((sid) => {
         const exit = sessionMap[sid].lastPath;

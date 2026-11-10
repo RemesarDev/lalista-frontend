@@ -21,7 +21,7 @@ export function useBusinessMetrics(filters: { startDate?: string; endDate?: stri
     setLoading(true);
     setError(null);
     try {
-      // 1. Fetch ranking de productos desde Hono RPC
+      // 1. Ranking de productos (Base 1 + Base 2 RPC)
       const rankingParams = new URLSearchParams({
         limit: '15',
         ...(filters.startDate && { startDate: filters.startDate }),
@@ -36,9 +36,9 @@ export function useBusinessMetrics(filters: { startDate?: string; endDate?: stri
         setTopProducts(jsonRanking.ranking || []);
       }
 
-      // 2. Fetch de términos de búsqueda y comparativas por día desde analytics_events
+      // 2. Términos de búsqueda (con límite amplio de 300)
       const eventsParams = new URLSearchParams({
-        limit: '100',
+        limit: '300',
         metricName: 'product_searched',
         ...(filters.startDate && { startDate: filters.startDate }),
         ...(filters.endDate && { endDate: filters.endDate }),
@@ -74,9 +74,9 @@ export function useBusinessMetrics(filters: { startDate?: string; endDate?: stri
         setSearchedTerms(sortedTerms);
       }
 
-      // 3. Comparativas agrupadas por día de la semana (prices_compared)
+      // 3. Comparativas agrupadas por día de la semana
       const resCompared = await fetch(
-        `/api/admin/metrics?${new URLSearchParams({ limit: '100', metricName: 'prices_compared' }).toString()}`
+        `/api/admin/metrics?${new URLSearchParams({ limit: '300', metricName: 'prices_compared' }).toString()}`
       );
       const jsonCompared = await resCompared.json();
 
@@ -89,8 +89,10 @@ export function useBusinessMetrics(filters: { startDate?: string; endDate?: stri
 
         events.forEach((e) => {
           const d = new Date(e.created_at);
-          const dayName = daysOrder[d.getDay()];
-          dayCounts[dayName] = (dayCounts[dayName] || 0) + 1;
+          if (!isNaN(d.getTime())) {
+            const dayName = daysOrder[d.getDay()];
+            dayCounts[dayName] = (dayCounts[dayName] || 0) + 1;
+          }
         });
 
         setComparisonsByDay([

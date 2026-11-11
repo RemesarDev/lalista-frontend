@@ -194,6 +194,14 @@ export const adminBreakdownQuerySchema = adminRangeQuerySchema.extend({
 export const adminExitPagesQuerySchema = adminRangeQuerySchema.extend({
     limit: z.coerce.number().int().min(1).max(100).default(15),
 });
+export const adminOperationsQuerySchema = z.object({
+  action: z.enum(['create', 'update', 'delete']).optional(),
+  entity: z.enum(['lista', 'miembro_lista', 'direccion', 'cuenta']).optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(100).default(15),
+});
 // ==========================================
 // 8. ESQUEMAS DE MENSAJES DE SOPORTE (Admin Panel)
 // ==========================================
@@ -261,3 +269,4 @@ export type EtiquetasParam = z.infer<typeof etiquetasParam>;
 export type CategoriaParam = z.infer<typeof categoriaParam>;
 export type OpcionProducto = z.infer<typeof opcionProductoSchema>;
 export type AdminRankingCategoriasQuery = z.infer<typeof adminRankingCategoriasQuerySchema>;
+export type AdminOperationsQuery = z.infer<typeof adminOperationsQuerySchema>;

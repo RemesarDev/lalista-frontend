@@ -89,13 +89,21 @@ export const auth = betterAuth({
       enabled: true,
       beforeDelete: async (user) => {
         await pool.query(
-          `update "user" set "deletionScheduledAt" = now() + interval '7 days' where id = $1`,
+          `update "user" set "deletionScheduledAt" = now() interval '7 days' where id = $1`,
           [user.id]
         );
-        // La cuenta queda "pendiente de baja" 7 dias, pero no puede quedar
-        // usable desde otros dispositivos: si la baja la pidio el dueño porque
-        // perdio el celular, ese celular tiene que perder el acceso ya. Volver
-        // a entrar con la clave cancela la baja (ver hooks.after).
+        
+        // 🚩 Aquí puedes insertar directamente el evento analítico de eliminación/baja de cuenta
+        // usando el pool que ya está disponible en este módulo:
+        await pool.query(
+          `insert into analytics_events (event_name, user_id, metadata) values ($1, $2, $3)`,
+          [
+            'operation',
+            user.id,
+            JSON.stringify({ action: 'delete', entity: 'cuenta' })
+          ]
+        ).catch(() => {}); // Evitamos que un fallo de analíticas rompa la baja del usuario
+
         await pool.query(`delete from "session" where "userId" = $1`, [user.id]);
         throw new APIError('BAD_REQUEST', { message: 'DELETION_SCHEDULED' });
       },
@@ -140,13 +148,31 @@ export const auth = betterAuth({
       );
     },
   },
-  hooks: {
+hooks: {
     // Politica de clave y nombre del lado del servidor, limite de intentos de
     // login por cuenta y clave obligatoria para pedir la baja.
     before: crearHooksBefore({ limitarIntentosLogin }),
     after: async (ctx) => {
       try {
         const path = (ctx as any).path;
+        
+        // 1. Capturar creación de cuenta (Sign-up exitoso)
+        if (path === '/sign-up/email') {
+          // Better Auth suele dejar los datos del usuario creado en responseBody o context
+          const newUser = (ctx as any).responseBody?.user || (ctx as any).context?.newUser;
+          if (newUser?.id) {
+            await pool.query(
+              `insert into analytics_events (event_name, user_id, metadata) values ($1, $2, $3)`,
+              [
+                'operation',
+                newUser.id,
+                JSON.stringify({ action: 'create', entity: 'cuenta' })
+              ]
+            ).catch(() => {});
+          }
+        }
+
+        // 2. Manejo de cancelación de baja al hacer login
         if (path !== '/sign-in/email') return {};
 
         const newSession = (ctx as any).context?.newSession;

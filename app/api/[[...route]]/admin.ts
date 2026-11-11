@@ -624,4 +624,71 @@ export const adminRouter = new Hono()
             console.error('[ADMIN RANKING CATEGORIAS EXCEPTION]', err);
             return c.json({ success: false, error: 'Error interno al procesar el ranking por categoría' }, 500);
         }
-    });
+    })
+    .get(
+        '/admin/metrics/operations',
+        async (c) => {
+            try {
+                const action = c.req.query('action'); // 'create' | 'update' | 'delete'
+                const entity = c.req.query('entity'); // 'lista' | 'miembro_lista' | 'direccion' | 'cuenta'
+                const startDate = c.req.query('startDate');
+                const endDate = c.req.query('endDate');
+                const page = Number(c.req.query('page') || '1');
+                const limit = limiteAcotado(c.req.query('limit'));
+
+                // Consultamos sobre la tabla de analíticas filtrando el evento reservado 'operation'
+                let query = supabaseAnalytics
+                    .from('analytics_events')
+                    .select('*', { count: 'exact' })
+                    .eq('event_name', 'operation');
+
+                // 1. Filtrar por acción específica si viene en el query
+                if (action && ['create', 'update', 'delete'].includes(action)) {
+                    query = query.eq('metadata->>action', action);
+                }
+
+                // 2. Filtrar por entidad específica si viene en el query
+                if (entity && ['lista', 'miembro_lista', 'direccion', 'cuenta'].includes(entity)) {
+                    query = query.eq('metadata->>entity', entity);
+                }
+
+                // 3. Filtros por rango de fechas
+                if (startDate) {
+                    query = query.gte('created_at', `${startDate}T00:00:00Z`);
+                }
+                if (endDate) {
+                    query = query.lte('created_at', `${endDate}T23:59:59Z`);
+                }
+
+                // 4. Paginación y orden cronológico inverso
+                const from = (page - 1) * limit;
+                const to = from + limit - 1;
+
+                query = query
+                    .order('created_at', { ascending: false })
+                    .range(from, to);
+
+                const { data, count, error } = await query;
+
+                if (error) {
+                    console.error('[ADMIN OPERATIONS ERROR]:', error);
+                    return c.json({ success: false, error: error.message }, 500);
+                }
+
+                return c.json({
+                    success: true,
+                    operations: data || [],
+                    pagination: {
+                        page,
+                        limit,
+                        totalItems: count || 0,
+                        totalPages: count ? Math.ceil(count / limit) : 0,
+                    },
+                });
+
+            } catch (err) {
+                console.error('[ADMIN OPERATIONS EXCEPTION]', err);
+                return c.json({ success: false, error: 'Error interno al procesar las operaciones analíticas' }, 500);
+            }
+        }
+    );

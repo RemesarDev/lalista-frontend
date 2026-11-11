@@ -117,6 +117,9 @@ export default function AdminMetricsPage() {
               avgSessionDurationSec={adminData.avgSessionDurationSec}
               totalOperations={adminData.totalOperations}
               exitPages={adminData.exitPages}
+              recordsCreated={adminData.recordsCreated}
+              recordsUpdated={adminData.recordsUpdated}
+              recordsDeleted={adminData.recordsDeleted}
             />
           )}
 

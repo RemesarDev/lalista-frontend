@@ -55,7 +55,7 @@ export function useAdminMetrics(filters: MetricsFiltersState) {
         breakdown('os', 10),
         breakdown('hour', 24),
         getJson(`/api/admin/metrics/exit-pages?${q({ limit: '15' })}`),
-        getJson(`/api/admin/metrics?${eventosParams.toString()}`),
+        getJson(`/api/admin/metrics?${eventosParams.toString()}`).catch(() => ({ data: [] })),
       ]);
 
       setOverview(ov.overview);

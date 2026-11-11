@@ -173,7 +173,7 @@ export const analyticsEventSchema = z.object({
 // 7. ESQUEMAS DE ADMINISTRACIÓN (Admin Panel)
 // ==========================================
 export const adminMetricsQuerySchema = z.object({
-    metricName: z.string().min(1, 'El nombre de la métrica es obligatorio'),
+    metricName: z.string().min(1).optional(),
     search: z.string().max(100).optional(),
     field: z.string().optional(),
     startDate: z.string().optional(), 

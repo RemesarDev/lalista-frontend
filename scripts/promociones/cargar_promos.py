@@ -54,7 +54,7 @@ NOMBRES_ENTIDAD = {
     "icbc": "ICBC", "amex": "American Express", "ciudadania_portena": "Ciudadanía Porteña",
     "beneficios_anses": "ANSES", "patagonia": "Patagonia", "comunidad": "Comunidad Coto",
     "modo": "MODO", "jubiladosypensionados": "Jubilados y Pensionados", "visa": "Visa", 
-    "Tarjetas de débito",
+    "Tarjetas de débito" : "Débito" 
 }
 
 
